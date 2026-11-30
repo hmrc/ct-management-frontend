@@ -117,6 +117,35 @@ class DownloadClientListControllerSpec extends SpecBase with MockitoSugar {
              |""".stripMargin
       }
     }
+    "must return OK with CSV containing a row for each file with only one ClientList Export row" in new Fixture {
+
+      val clientListExport: ClientListExport = ClientListExport(
+        clientList = List(
+          ClientListDetails(
+            utr = "12345",
+            companyRegNo = "01234A",
+            companyName = "ABC Limited",
+            agentOwnRef = "AC10"
+          )
+        )
+      )
+
+      when(mockService.getExportClientList(any(), any(), any(), any())(any()))
+        .thenReturn(Future.successful(clientListExport))
+
+      running(application) {
+        val request = FakeRequest(GET, downloadUrl)
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+        contentType(result) mustBe Some("text/csv")
+        headers(result).get("Content-Disposition") mustBe Some("attachment; filename=CTAgentClientList.csv")
+        contentAsString(result) mustEqual
+          s"""$headerLine
+             |12345,ABC Limited,01234A,AC10
+             |""".stripMargin
+      }
+    }
     "must redirect to Journey Recovery when the service fails" in new Fixture {
       when(mockService.getExportClientList(any(), any(), any(), any())(any()))
         .thenReturn(Future.failed(new RuntimeException("boom")))

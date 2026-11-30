@@ -23,7 +23,7 @@ import org.scalatest.BeforeAndAfterEach
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
+import play.api.http.Status.{BAD_REQUEST, INTERNAL_SERVER_ERROR, NOT_FOUND, OK}
 import uk.gov.hmrc.http.HeaderCarrier
 import utils.ApplicationWithWiremock
 
@@ -202,5 +202,44 @@ class AllClientsConnectorISpec
       }
       ex.getMessage.toLowerCase must include("error")
     }
+    "return BAD_REQUEST when service failed" in {
+      stubFor(
+        get(urlEqualTo(url(start, count, sort, "DESC")))
+          .willReturn(
+            aResponse()
+              .withStatus(BAD_REQUEST)
+              .withBody(
+                s"""{
+                   |error":"Invalid Request"
+                   |}""".stripMargin
+              )
+          )
+      )
+
+      val ex = intercept[Exception] {
+        connector.getAllClients(start, count, sort, "DESC").futureValue
+      }
+      ex.getMessage must include("Invalid Request")
+    }
+    "return NOT_FOUND when service failed" in {
+      stubFor(
+        get(urlEqualTo(url(start, count, sort, "DESC")))
+          .willReturn(
+            aResponse()
+              .withStatus(NOT_FOUND)
+              .withBody(
+                s"""{
+                   |error":"Not found"
+                   |}""".stripMargin
+              )
+          )
+      )
+
+      val ex = intercept[Exception] {
+        connector.getAllClients(start, count, sort, "DESC").futureValue
+      }
+      ex.getMessage must include("Not found")
+    }
+
   }
 }
