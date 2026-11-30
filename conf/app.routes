@@ -23,3 +23,4 @@ GET         /unauthorised                                controllers.Unauthorise
 GET         /view-clients/delete-client/client-deleted/:clientId   controllers.clients.ClientDeleteConfirmationController.onPageLoad(clientId: String)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted/:clientId   controllers.clients.ClientReferenceDeleteConfirmationController.onPageLoad(clientId: String)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated/:clientId   controllers.clients.ClientReferenceUpdatedController.onPageLoad(clientId: String)
+GET         /download-client-list                                                                                                controllers.manageClient.DownloadClientListController.downloadClientList(start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
