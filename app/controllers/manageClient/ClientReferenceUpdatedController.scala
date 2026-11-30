@@ -14,25 +14,28 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
-import controllers.actions.*
+import controllers.actions.IdentifierAction
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import views.html.clients.ClientDeletedView
+import views.html.clients.ClientReferenceUpdatedView
 
 import javax.inject.Inject
 
-class ClientDeleteConfirmationController @Inject() (
+class ClientReferenceUpdatedController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
-  view: ClientDeletedView
+  view: ClientReferenceUpdatedView
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(clientId: String): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
-    Ok(view(clientId.trim))
+  def onPageLoad(clientId: String): Action[AnyContent] = identify { implicit request =>
+    if (request.isAgent) {
+      Ok(view(clientId.trim))
+    } else {
+      Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+    }
   }
 }

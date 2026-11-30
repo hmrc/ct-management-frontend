@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import controllers.actions.*
 import play.api.i18n.I18nSupport
@@ -27,12 +27,15 @@ import javax.inject.Inject
 class ClientReferenceDeleteConfirmationController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
   view: ClientReferenceDeletedConfirmationView
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(clientRef: String): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
-    Ok(view(clientRef.trim))
+  def onPageLoad(clientRef: String): Action[AnyContent] = identify { implicit request =>
+    if (request.isAgent) {
+      Ok(view(clientRef.trim))
+    } else {
+      Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+    }
   }
 }

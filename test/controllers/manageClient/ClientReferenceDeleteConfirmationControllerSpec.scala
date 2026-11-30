@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 
-class ClientDeleteConfirmationControllerSpec extends SpecBase {
+class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase {
 
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
@@ -30,28 +30,28 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase {
 
     "when the user is an agent" - {
 
-      "must return OK and show the client identifier for a GET" in {
+      "must return OK and show the client reference for a GET" in {
         val application = agentApplication
 
         running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY-001").url)
+          val request = FakeRequest(GET, routes.ClientReferenceDeleteConfirmationController.onPageLoad("ACY-001").url)
 
           val result = route(application, request).value
           val page   = contentAsString(result)
 
           status(result) mustEqual OK
-          page must include("Client deleted")
-          page must include("You have deleted the client ACY-001")
-          page must include("It may take up to 4 days for the change to appear.")
+          page must include("Client reference deleted")
+          page must include("You have deleted the client reference for ACY-001")
+          page must include("It may take up to 1 day for the change to appear.")
           page must include("View clients")
         }
       }
 
-      "must HTML-escape the client identifier" in {
+      "must HTML-escape the client reference" in {
         val application = agentApplication
 
         running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY & Co").url)
+          val request = FakeRequest(GET, routes.ClientReferenceDeleteConfirmationController.onPageLoad("ACY & Co").url)
 
           val result = route(application, request).value
 
@@ -68,7 +68,7 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase {
         val application = applicationBuilder().build()
 
         running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY-001").url)
+          val request = FakeRequest(GET, routes.ClientReferenceDeleteConfirmationController.onPageLoad("ACY-001").url)
 
           val result = route(application, request).value
 

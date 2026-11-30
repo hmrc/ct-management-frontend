@@ -18,7 +18,7 @@
     layout: templates.Layout
 )
 
-@()(implicit request: Request[_], messages: Messages)
+@(showAllClientsLink: Boolean)(implicit request: Request[_], messages: Messages)
 
 @layout(
     pageTitle    = titleNoForm(messages("index.title")),
@@ -28,4 +28,11 @@
     <h1 class="govuk-heading-xl">@messages("index.heading")</h1>
 
     <p class="govuk-body">@messages("index.guidance")</p>
+  @if(showAllClientsLink) {
+    <p class="govuk-body">
+      <a class="govuk-link" href="@controllers.manageClient.routes.AllClientsController.onPageLoad()">
+        @messages("index.allClients.link")
+      </a>
+    </p>
+  }
 }

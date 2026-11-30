@@ -17,20 +17,57 @@
 package controllers
 
 import controllers.actions.IdentifierAction
+
 import javax.inject.Inject
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.IndexView
+import models.UserAnswers
+import pages.manageClient.AllClientsPage
+import play.api.Logging
+import repositories.SessionRepository
+import services.manageClient.AllClientsService
+import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.play.http.HeaderCarrierConverter
+
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 class IndexController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
+  sessionRepository: SessionRepository,
+  allClientsService: AllClientsService,
   view: IndexView
-) extends FrontendBaseController
-    with I18nSupport {
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
+    with I18nSupport
+    with Logging {
 
-  def onPageLoad(): Action[AnyContent] = identify { implicit request =>
-    Ok(view())
+  def onPageLoad(): Action[AnyContent] = identify.async { implicit request =>
+    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+
+    val emptyAnswers = UserAnswers(request.userId)
+
+    val answersAndLinkFlag: Future[(UserAnswers, Boolean)] =
+      if (request.isAgent) {
+        allClientsService.getAllClients
+          .flatMap { allClients =>
+            Future
+              .fromTry(emptyAnswers.set(AllClientsPage, allClients))
+              .map(answers => (answers, allClients.clientList.nonEmpty))
+          }
+          .recover { case NonFatal(e) =>
+            logger.error("Could not retrieve all clients", e)
+            (emptyAnswers, false)
+          }
+      } else {
+        Future.successful((emptyAnswers, false))
+      }
+
+    answersAndLinkFlag.flatMap { case (answers, showAllClientsLink) =>
+      sessionRepository.set(answers).map(_ => Ok(view(showAllClientsLink)))
+    }
   }
 }
