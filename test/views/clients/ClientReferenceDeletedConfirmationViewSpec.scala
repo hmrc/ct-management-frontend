@@ -22,7 +22,7 @@ import org.jsoup.nodes.Document
 import play.api.Application
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
-import views.html.clients.ClientReferenceDeletedConfirmationView
+import views.html.manageClient.ClientReferenceDeletedConfirmationView
 
 class ClientReferenceDeletedConfirmationViewSpec extends SpecBase {
 

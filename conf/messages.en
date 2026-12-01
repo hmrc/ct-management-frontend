@@ -77,3 +77,12 @@ clientRefUpdated.panel.body=You have updated the client reference for {0}.
 clientRefUpdated.whatHappensNext=What happens next
 clientRefUpdated.delay=It may take up to 1 day for the change to appear.
 clientRefUpdated.backToClients=Back to Clients
+
+index.allClients.link=/view-clients
+allClients.title=All clients – View Corporation Tax – GOV.UK
+allClients.heading=All clients
+allClients.none=You have no clients.
+allClients.companyName=Company name
+allClients.utr=UTR
+allClients.companyRegNo=Company registration number
+allClients.agentOwnRef=Your client reference

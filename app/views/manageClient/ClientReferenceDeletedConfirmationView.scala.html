@@ -14,8 +14,8 @@
  * limitations under the License.
  *@
 
-@import uk.gov.hmrc.govukfrontend.views.html.components._
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.{Text, HtmlContent}
+@import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.{HtmlContent, Text}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.panel.Panel
 @import viewmodels.PageBreadcrumbs
 @import views.html.components.*
@@ -32,25 +32,23 @@
 
 @(clientId: String)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = messages("clientRefUpdated.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)){
-
+@layout(pageTitle = messages("clientRefDeleted.title"),
+  breadcrumbs = Some(PageBreadcrumbs.clientRefDeleted)){
 
   @govukPanel(Panel(
-    title   = Text(messages("clientRefUpdated.heading")),
-    content = Text(messages("clientRefUpdated.panel.body", clientId))
+    title = Text(messages("clientRefDeleted.heading")),
+    content = Text(messages("clientRefDeleted.panel.body", clientId))
   ))
-  @h2(messages("clientRefUpdated.whatHappensNext"))
-  @paragraph(messages("clientRefUpdated.delay"))
-    @*TODO: update correct hrefs*@
-    @link(
-      messages("clientRefUpdated.backToClients"),
-      "/clients/clientList",
-      true,
-      false,
-      "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
-    )
-
+  @h2(messages("clientRefDeleted.whatHappensNext"))
+  @paragraph(messages("clientRefDeleted.delay"))
+  @*TODO: update correct hrefs*@
+  @link(
+    messages("clientRefDeleted.backToClients"),
+    "/clients/clientList",
+    true,
+    false,
+    "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
+  )
 
 
 }
