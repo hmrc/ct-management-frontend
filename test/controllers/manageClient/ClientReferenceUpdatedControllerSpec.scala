@@ -17,65 +17,78 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.FakeAgentIdentifierAction
+import controllers.actions.{DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction}
+
+import models.UserAnswers
+//import models.manageClient.ClientList
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.*
+import org.scalatestplus.mockito.MockitoSugar
+//import pages.manageClient.DeletedClientListPage
+import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import repositories.SessionRepository
+import views.html.manageClient.ClientReferenceUpdatedView
+import scala.concurrent.{ExecutionContext, Future}
 
-class ClientReferenceUpdatedControllerSpec extends SpecBase {
+class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
 
-  private def agentApplication =
-    applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
+  implicit val ec: ExecutionContext = ExecutionContext.global
 
-  "ClientReferenceUpdatedController Controller" - {
+  private val application = applicationBuilder().build()
+  private val cc          = application.injector.instanceOf[MessagesControllerComponents]
+  private val view        = application.injector.instanceOf[ClientReferenceUpdatedView]
+
+  private def controllerFor(isAgent: Boolean) = {
+    val repo = mock[SessionRepository]
+    when(repo.get(any[String]())).thenReturn(Future.successful(Some(UserAnswers("test-user-id"))))
+
+    new ClientReferenceUpdatedController(
+      cc,
+      new StubIdentifierAction(
+        irAgentReference = if (isAgent) Some("ABC123") else None,
+        isAgentUser = isAgent
+      ),
+      new DataRetrievalActionImpl(repo),
+      new DataRequiredActionImpl(),
+      view
+    )
+  }
+
+  "ClientReferenceUpdatedController" - {
 
     "when the user is an agent" - {
 
-      "must return OK and show the client reference update for a GET" in {
-        val application = agentApplication
+      "must return OK and show the client reference for a GET" in {
+        val result = controllerFor(isAgent = true).onPageLoad("ACY-001")(FakeRequest())
 
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientReferenceUpdatedController.onPageLoad("ACY-001").url)
-
-          val result = route(application, request).value
-          val page   = contentAsString(result)
-
-          status(result) mustEqual OK
-          page must include("Client reference updated")
-          page must include("You have updated the client reference for ACY-001")
-          page must include("It may take up to 1 day for the change to appear.")
-          page must include("View clients")
-        }
-      }
-
-      "must HTML-escape the client reference" in {
-        val application = agentApplication
-
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientReferenceUpdatedController.onPageLoad("ACY & Co").url)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual OK
-          contentAsString(result) must include("ACY &amp; Co")
-        }
+        val page = contentAsString(result)
+        status(result) mustEqual OK
+        page must include("Client reference updated")
+        page must include("You have updated the client reference for ACY-001")
+        page must include("It may take up to 1 day for the change to appear.")
+        page must include("View clients")
       }
     }
 
-    "when the user is not an agent" - {
+    "must HTML-escape the client reference" in {
+      val result = controllerFor(isAgent = true).onPageLoad("ACY & Co")(FakeRequest())
 
-      "must redirect to UnauthorisedController" in {
-        // default FakeIdentifierAction has no agent reference
-        val application = applicationBuilder().build()
+      status(result) mustEqual OK
+      contentAsString(result) must include("ACY &amp; Co")
+    }
 
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientReferenceUpdatedController.onPageLoad("ACY-001").url)
+  }
 
-          val result = route(application, request).value
+  "when the user is not an agent" - {
 
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-        }
-      }
+    "must redirect to UnauthorisedController" in {
+      // default FakeIdentifierAction has no agent reference
+      val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
+
+      status(result) mustEqual SEE_OTHER
+      redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
     }
   }
 }

@@ -17,65 +17,80 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.FakeAgentIdentifierAction
+import controllers.actions.{DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction}
+
+import models.UserAnswers
+//import models.manageClient.ClientList
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.*
+import org.scalatestplus.mockito.MockitoSugar
+//import pages.manageClient.DeletedClientListPage
+import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import repositories.SessionRepository
+import views.html.manageClient.ClientDeletedView
+import scala.concurrent.{ExecutionContext, Future}
 
-class ClientDeleteConfirmationControllerSpec extends SpecBase {
+class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar {
 
-  private def agentApplication =
-    applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
+  implicit val ec: ExecutionContext = ExecutionContext.global
 
-  "ClientDeleteConfirmation Controller" - {
+  private val application = applicationBuilder().build()
+  private val cc          = application.injector.instanceOf[MessagesControllerComponents]
+  private val view        = application.injector.instanceOf[ClientDeletedView]
+
+  private def controllerFor(isAgent: Boolean) = {
+    val repo = mock[SessionRepository]
+    when(repo.get(any[String]())).thenReturn(Future.successful(Some(UserAnswers("test-user-id"))))
+
+    new ClientDeleteConfirmationController(
+      cc,
+      new StubIdentifierAction(
+        irAgentReference = if (isAgent) Some("ABC123") else None,
+        isAgentUser = isAgent
+      ),
+      new DataRetrievalActionImpl(repo),
+      new DataRequiredActionImpl(),
+      view
+    )
+  }
+
+  "ClientDeleteConfirmationController" - {
 
     "when the user is an agent" - {
 
       "must return OK and show the client identifier for a GET" in {
-        val application = agentApplication
+        val result = controllerFor(isAgent = true).onPageLoad("ACY-001")(FakeRequest())
 
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY-001").url)
+        val page = contentAsString(result)
 
-          val result = route(application, request).value
-          val page   = contentAsString(result)
-
-          status(result) mustEqual OK
-          page must include("Client deleted")
-          page must include("You have deleted the client ACY-001")
-          page must include("It may take up to 4 days for the change to appear.")
-          page must include("View clients")
-        }
+        status(result) mustEqual OK
+        page must include("Client deleted")
+        page must include("You have deleted the client ACY-001")
+        page must include("It may take up to 4 days for the change to appear.")
+        page must include("View clients")
       }
 
       "must HTML-escape the client identifier" in {
-        val application = agentApplication
+        val result = controllerFor(isAgent = true).onPageLoad("ACY & Co")(FakeRequest())
 
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY & Co").url)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual OK
-          contentAsString(result) must include("ACY &amp; Co")
-        }
+        status(result) mustEqual OK
+        contentAsString(result) must include("ACY &amp; Co")
       }
+
     }
 
     "when the user is not an agent" - {
 
       "must redirect to UnauthorisedController" in {
         // default FakeIdentifierAction has no agent reference
-        val application = applicationBuilder().build()
+        val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
 
-        running(application) {
-          val request = FakeRequest(GET, routes.ClientDeleteConfirmationController.onPageLoad("ACY-001").url)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-        }
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
       }
     }
+
   }
 }
