@@ -36,7 +36,7 @@ class ClientListConnector @Inject() (http: HttpClientV2, config: ServicesConfig)
   ): Future[AllClients] = {
     val baseUrl  = config.baseUrl("corporation-tax")
     val url: URL =
-      url"$baseUrl/corporation-tax//all-clients"
+      url"$baseUrl/corporation-tax/all-clients"
 
     http
       .get(url)
