@@ -18,6 +18,7 @@ package controllers.actions
 
 import controllers.routes
 import models.requests.{DataRequest, OptionalDataRequest}
+import pages.manageClient.UtrQuery
 import play.api.mvc.Results.Redirect
 import play.api.mvc.{ActionRefiner, Result}
 
@@ -31,13 +32,15 @@ class DataRequiredActionImpl @Inject() (implicit val executionContext: Execution
       case None          =>
         Future.successful(Left(Redirect(routes.JourneyRecoveryController.onPageLoad())))
       case Some(answers) =>
+        val utr: Option[String] =
+          if (request.isAgent) answers.get(UtrQuery) else request.utr
         Future.successful(
           Right(
             DataRequest(
               request.request,
               request.userId,
               answers,
-              request.utr,
+              utr,
               request.irAgentReference,
               request.isAgent
             )

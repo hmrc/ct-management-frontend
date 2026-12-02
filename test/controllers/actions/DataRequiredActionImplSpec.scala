@@ -19,6 +19,7 @@ package controllers.actions
 import base.SpecBase
 import models.UserAnswers
 import models.requests.{DataRequest, OptionalDataRequest}
+import pages.manageClient.UtrQuery
 import play.api.mvc.Result
 import play.api.test.FakeRequest
 
@@ -31,6 +32,9 @@ class DataRequiredActionImplSpec extends SpecBase {
   class Harness extends DataRequiredActionImpl() {
     def run[A](request: OptionalDataRequest[A]): Future[Either[Result, DataRequest[A]]] = refine(request)
   }
+
+  private val emptyAnswers   = UserAnswers("test-user-id")
+  private val answersWithUtr = emptyAnswers.set(UtrQuery, "1234567890").success.value
 
   "DataRequiredAction" - {
 
@@ -49,17 +53,38 @@ class DataRequiredActionImplSpec extends SpecBase {
 
     "when there is data in the request" - {
 
-      "must build a DataRequest and keep the identifier fields" in {
-        val answers = UserAnswers("test-user-id")
+      "must take an agent's UTR from the client stored in the session" in {
         val request =
-          OptionalDataRequest(FakeRequest(), "test-user-id", Some(answers), Some("1234567890"), Some("ABC123"), true)
+          OptionalDataRequest(FakeRequest(), "test-user-id", Some(answersWithUtr), None, Some("ABC123"), true)
 
         val result = new Harness().run(request).futureValue.toOption.value
 
-        result.userAnswers mustBe answers
+        result.userAnswers mustBe answersWithUtr
         result.utr mustBe Some("1234567890")
         result.irAgentReference mustBe Some("ABC123")
         result.isAgent mustBe true
+      }
+
+      "must leave an agent's UTR empty when no client has been picked" in {
+        val request = OptionalDataRequest(FakeRequest(), "test-user-id", Some(emptyAnswers), None, Some("ABC123"), true)
+
+        new Harness().run(request).futureValue.toOption.value.utr mustBe None
+      }
+
+      "must use an organisation's UTR from the request" in {
+        val request =
+          OptionalDataRequest(FakeRequest(), "test-user-id", Some(emptyAnswers), Some("1234567890"), None, false)
+
+        val result = new Harness().run(request).futureValue.toOption.value
+
+        result.utr mustBe Some("1234567890")
+        result.isAgent mustBe false
+      }
+
+      "must not use the session UTR for an organisation" in {
+        val request = OptionalDataRequest(FakeRequest(), "test-user-id", Some(answersWithUtr), None, None, false)
+
+        new Harness().run(request).futureValue.toOption.value.utr mustBe None
       }
     }
   }

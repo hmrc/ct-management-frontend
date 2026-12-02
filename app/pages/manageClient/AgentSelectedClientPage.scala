@@ -16,10 +16,11 @@
 
 package pages.manageClient
 
+import models.manageClient.ClientList
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case object AgentSelectedClientPage extends QuestionPage[String] {
+case object AgentSelectedClientPage extends QuestionPage[ClientList] {
   override def path: JsPath     = JsPath \ toString
   override def toString: String = "agentSelectedClient"
 }

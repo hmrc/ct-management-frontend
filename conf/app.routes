@@ -24,3 +24,5 @@ GET         /view-clients/delete-client/client-deleted/:clientId   controllers.m
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted/:clientId   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(clientId: String)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated/:clientId   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(clientId: String)
 GET         /view-clients                                controllers.manageClient.AllClientsController.onPageLoad()
+GET         /view-client/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(utr: String)
+GET         /view-client                                controllers.manageClient.ViewClientController.onPageLoad()

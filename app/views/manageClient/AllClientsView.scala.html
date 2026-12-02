@@ -42,7 +42,14 @@
       <tbody class="govuk-table__body">
       @for(client <- clients) {
         <tr class="govuk-table__row">
-          <td class="govuk-table__cell">@client.companyName</td>
+          <td class="govuk-table__cell">
+            <a href="@controllers.manageClient.routes.AllClientsController.selectClient(client.utr)">
+              @client.companyName
+            </a>
+
+
+
+          </td>
           <td class="govuk-table__cell">@client.utr</td>
           <td class="govuk-table__cell">@client.companyRegNo.getOrElse("")</td>
           <td class="govuk-table__cell">@client.agentOwnRef.getOrElse("")</td>

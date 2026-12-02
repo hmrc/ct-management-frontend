@@ -18,6 +18,7 @@ package controllers.actions
 
 import base.SpecBase
 import config.FrontendAppConfig
+import controllers.actions.TestAuthRetrievals.~
 import controllers.routes
 import models.agentValidation.ClientListDownloadStatusTransformed
 import models.agentValidation.ClientListDownloadStatusTransformed.{Failed, InProgress, InitiateDownload, Succeeded}
@@ -25,16 +26,15 @@ import models.requests.IdentifierRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-import play.api.mvc.{AnyContent, BodyParsers, Request, Result, Results}
+import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import play.api.{Application, inject}
 import services.agentValidation.ClientListDownloadStatusService
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.AffinityGroup.{Agent, Individual, Organisation}
-import uk.gov.hmrc.http.HeaderCarrier
-import controllers.actions.TestAuthRetrievals.~
 import uk.gov.hmrc.auth.core.retrieve.~
+import uk.gov.hmrc.http.HeaderCarrier
 
 import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}

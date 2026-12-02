@@ -17,21 +17,25 @@
 // TODO: Temporary impl to test if the client list can be loaded
 package controllers.manageClient
 
+import controllers.Execution.trampoline
 import controllers.actions.*
-import pages.manageClient.AllClientsPage
+import pages.manageClient.{AgentSelectedClientPage, AllClientsPage, UtrQuery}
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.manageClient.AllClientsView
 
 import javax.inject.Inject
+import scala.concurrent.Future
 
 class AllClientsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
-  view: AllClientsView
+  view: AllClientsView,
+  sessionRepository: SessionRepository
 ) extends FrontendBaseController
     with I18nSupport {
 
@@ -45,4 +49,40 @@ class AllClientsController @Inject() (
       }
     }
   }
+
+  def selectClient(utr: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData).async { implicit request =>
+      if (!request.isAgent) {
+        Future.successful(
+          Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+        )
+      } else {
+        request.userAnswers.get(AllClientsPage) match {
+          case Some(allClients) =>
+            allClients.clientList.find(_.utr == utr) match {
+              case Some(client) =>
+                val updatedAnswers = for {
+                  answersWithClient <- request.userAnswers.set(AgentSelectedClientPage, client)
+                  answersWithUtr    <- answersWithClient.set(UtrQuery, utr)
+                } yield answersWithUtr
+
+                Future.fromTry(updatedAnswers).flatMap { answers =>
+                  sessionRepository.set(answers).map { _ =>
+                    Redirect(controllers.manageClient.routes.ViewClientController.onPageLoad())
+                  }
+                }
+
+              case None =>
+                Future.successful(
+                  Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+                )
+            }
+
+          case None =>
+            Future.successful(
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            )
+        }
+      }
+    }
 }

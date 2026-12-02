@@ -21,10 +21,11 @@ import controllers.actions.{DataRequiredActionImpl, DataRetrievalActionImpl, Stu
 import controllers.manageClient.AllClientsController
 import models.UserAnswers
 import models.manageClient.{AllClients, ClientList}
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.AllClientsPage
+import pages.manageClient.{AgentSelectedClientPage, AllClientsPage, UtrQuery}
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -41,18 +42,24 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[AllClientsView]
 
+  private val client = ClientList("1234567890", Some("12345678"), "Acme Ltd", Some("REF-1"))
+
   private val clients = AllClients(
     1,
-    List(ClientList("1234567890", Some("12345678"), "Acme Ltd", Some("REF-1"))),
+    List(client),
     List("A")
   )
 
   private val withClients = UserAnswers("test-user-id").set(AllClientsPage, clients).success.value
   private val noClients   = UserAnswers("test-user-id")
 
-  private def controllerFor(isAgent: Boolean, answers: Option[UserAnswers]) = {
-    val repo = mock[SessionRepository]
+  private def controllerFor(
+    isAgent: Boolean,
+    answers: Option[UserAnswers],
+    repo: SessionRepository = mock[SessionRepository]
+  ) = {
     when(repo.get(any[String]())).thenReturn(Future.successful(answers))
+    when(repo.set(any[UserAnswers]())).thenReturn(Future.successful(true))
 
     new AllClientsController(
       cc,
@@ -62,7 +69,8 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
       ),
       new DataRetrievalActionImpl(repo),
       new DataRequiredActionImpl(),
-      view
+      view,
+      repo
     )
   }
 
@@ -95,6 +103,67 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
 
       status(result) mustEqual SEE_OTHER
       redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+    }
+
+    "selectClient" - {
+
+      "must store the selected client and UTR then redirect to view client for an agent" in {
+        val repo   = mock[SessionRepository]
+        val result = controllerFor(true, Some(withClients), repo).selectClient(client.utr)(
+          FakeRequest(GET, "/view-clients/1234567890")
+        )
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.manageClient.routes.ViewClientController.onPageLoad().url
+
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(repo, times(1)).set(captor.capture())
+        captor.getValue.get(AgentSelectedClientPage).value mustEqual client
+        captor.getValue.get(UtrQuery).value mustEqual client.utr
+      }
+
+      "must redirect to unauthorised and not save when the UTR is not in the client list" in {
+        val repo   = mock[SessionRepository]
+        val result = controllerFor(true, Some(withClients), repo).selectClient("0000000000")(
+          FakeRequest(GET, "/view-clients/0000000000")
+        )
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        verify(repo, never()).set(any[UserAnswers]())
+      }
+
+      "must redirect an organisation to unauthorised and not save" in {
+        val repo   = mock[SessionRepository]
+        val result = controllerFor(false, Some(withClients), repo).selectClient(client.utr)(
+          FakeRequest(GET, "/view-clients/1234567890")
+        )
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        verify(repo, never()).set(any[UserAnswers]())
+      }
+
+      "must redirect to journey recovery and not save when the session has no client list" in {
+        val repo   = mock[SessionRepository]
+        val result = controllerFor(true, Some(noClients), repo).selectClient(client.utr)(
+          FakeRequest(GET, "/view-clients/1234567890")
+        )
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        verify(repo, never()).set(any[UserAnswers]())
+      }
+
+      "must redirect to journey recovery when there is no session" in {
+        val repo   = mock[SessionRepository]
+        val result =
+          controllerFor(true, None, repo).selectClient(client.utr)(FakeRequest(GET, "/view-clients/1234567890"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        verify(repo, never()).set(any[UserAnswers]())
+      }
     }
   }
 }
