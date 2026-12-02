@@ -19,7 +19,7 @@ package controllers.clients
 import base.SpecBase
 import controllers.actions.*
 import controllers.manageClient.ViewClientController
-import models.agentValidation.HasClient // adjust to the real package of HasClient
+import models.agentValidation.HasClient
 import models.UserAnswers
 import models.manageClient.ClientList
 import org.mockito.ArgumentMatchers.any
@@ -30,7 +30,7 @@ import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
-import services.agentValidation.HasClientService // adjust to the real package
+import services.agentValidation.HasClientService
 import views.html.manageClient.ClientView
 
 import scala.concurrent.{ExecutionContext, Future}
