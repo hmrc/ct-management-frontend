@@ -19,14 +19,16 @@ package controllers.manageClient
 import base.SpecBase
 import controllers.actions.*
 import models.UserAnswers
-import models.requests.DataRequest
+import models.agentValidation.HasClient
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-import play.api.mvc.{MessagesControllerComponents, Result, Results}
+import pages.manageClient.UtrQuery
+import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
+import services.agentValidation.HasClientService
 import views.html.manageClient.ClientReferenceDeletedConfirmationView
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -39,19 +41,25 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[ClientReferenceDeletedConfirmationView]
 
-  // Stub guard: lets the request through, or blocks it with the given result
-  private def guardFor(blockWith: Option[Result] = None): AgentClientOrgAuthorisationGuard =
-    new AgentClientOrgAuthorisationGuard(mock[AgentClientAuthorisationGuard]) {
-      override def filter[A](request: DataRequest[A]): Future[Option[Result]] =
-        Future.successful(blockWith)
-    }
+  private val withUtr = UserAnswers("test-user-id").set(UtrQuery, "1234567890").success.value
+  private val noUtr   = UserAnswers("test-user-id")
+
+  private val clientFound: Future[HasClient]    = Future.successful(HasClient(status = true))
+  private val clientNotFound: Future[HasClient] = Future.successful(HasClient(status = false))
+
+  private val unauthorisedUrl    = controllers.routes.UnauthorisedController.onPageLoad().url
+  private val journeyRecoveryUrl = controllers.routes.JourneyRecoveryController.onPageLoad().url
 
   private def controllerFor(
     isAgent: Boolean,
-    guard: AgentClientOrgAuthorisationGuard = guardFor()
+    answers: Option[UserAnswers] = Some(withUtr),
+    hasClient: Future[HasClient] = clientFound
   ) = {
     val repo = mock[SessionRepository]
-    when(repo.get(any[String]())).thenReturn(Future.successful(Some(UserAnswers("test-user-id"))))
+    when(repo.get(any[String]())).thenReturn(Future.successful(answers))
+
+    val hasClientService = mock[HasClientService]
+    when(hasClientService.getHasClient(any())(any())).thenReturn(hasClient)
 
     new ClientReferenceDeleteConfirmationController(
       cc,
@@ -62,7 +70,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
         ),
         new DataRetrievalActionImpl(repo),
         new DataRequiredActionImpl(),
-        guard
+        new AgentClientOrgAuthorisationGuard(new AgentClientAuthorisationGuard(hasClientService))
       ),
       view
     )
@@ -70,7 +78,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
 
   "ClientReferenceDeleteConfirmationController" - {
 
-    "when the user is an agent and the guard allows the request" - {
+    "when the user is an agent" - {
 
       "must return OK and show the client reference for a GET" in {
         val result = controllerFor(isAgent = true).onPageLoad("ACY-001")(FakeRequest())
@@ -92,14 +100,28 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
       }
     }
 
-    "when the agent client/org guard blocks the request" - {
+    "client authorisation guard" - {
 
-      "must return the guard's result and not render the view" in {
-        val blocked = Results.Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-        val result  = controllerFor(isAgent = true, guardFor(Some(blocked))).onPageLoad("ACY-001")(FakeRequest())
+      "must redirect to unauthorised when the UTR is not associated with the client" in {
+        val result = controllerFor(isAgent = true, hasClient = clientNotFound).onPageLoad("ACY-001")(FakeRequest())
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        redirectLocation(result).value mustEqual unauthorisedUrl
+      }
+
+      "must redirect to unauthorised when there is no UTR in the session" in {
+        val result = controllerFor(isAgent = true, Some(noUtr)).onPageLoad("ACY-001")(FakeRequest())
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual unauthorisedUrl
+      }
+
+      "must redirect to journey recovery when the has-client call fails" in {
+        val result = controllerFor(isAgent = true, hasClient = Future.failed(new RuntimeException("upstream")))
+          .onPageLoad("ACY-001")(FakeRequest())
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
     }
 
@@ -109,7 +131,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
         val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        redirectLocation(result).value mustEqual unauthorisedUrl
       }
     }
   }
