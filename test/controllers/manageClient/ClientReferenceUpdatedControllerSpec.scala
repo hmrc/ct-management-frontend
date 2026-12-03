@@ -17,19 +17,18 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.{DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction}
-
+import controllers.actions.*
 import models.UserAnswers
-//import models.manageClient.ClientList
+import models.requests.DataRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-//import pages.manageClient.DeletedClientListPage
-import play.api.mvc.MessagesControllerComponents
+import play.api.mvc.{MessagesControllerComponents, Result, Results}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
 import views.html.manageClient.ClientReferenceUpdatedView
+
 import scala.concurrent.{ExecutionContext, Future}
 
 class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
@@ -40,7 +39,17 @@ class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[ClientReferenceUpdatedView]
 
-  private def controllerFor(isAgent: Boolean) = {
+  // Stub guard: lets the request through, or blocks it with the given result
+  private def guardFor(blockWith: Option[Result] = None): AgentClientOrgAuthorisationGuard =
+    new AgentClientOrgAuthorisationGuard(mock[AgentClientAuthorisationGuard]) {
+      override def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        Future.successful(blockWith)
+    }
+
+  private def controllerFor(
+    isAgent: Boolean,
+    guard: AgentClientOrgAuthorisationGuard = guardFor()
+  ) = {
     val repo = mock[SessionRepository]
     when(repo.get(any[String]())).thenReturn(Future.successful(Some(UserAnswers("test-user-id"))))
 
@@ -52,43 +61,54 @@ class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
       ),
       new DataRetrievalActionImpl(repo),
       new DataRequiredActionImpl(),
+      guard,
       view
     )
   }
 
   "ClientReferenceUpdatedController" - {
 
-    "when the user is an agent" - {
+    "when the user is an agent and the guard allows the request" - {
 
       "must return OK and show the client reference for a GET" in {
         val result = controllerFor(isAgent = true).onPageLoad("ACY-001")(FakeRequest())
 
         val page = contentAsString(result)
+
         status(result) mustEqual OK
         page must include("Client reference updated")
         page must include("You have updated the client reference for ACY-001")
         page must include("It may take up to 1 day for the change to appear.")
         page must include("View clients")
       }
+
+      "must HTML-escape the client reference" in {
+        val result = controllerFor(isAgent = true).onPageLoad("ACY & Co")(FakeRequest())
+
+        status(result) mustEqual OK
+        contentAsString(result) must include("ACY &amp; Co")
+      }
     }
 
-    "must HTML-escape the client reference" in {
-      val result = controllerFor(isAgent = true).onPageLoad("ACY & Co")(FakeRequest())
+    "when the agent client/org guard blocks the request" - {
 
-      status(result) mustEqual OK
-      contentAsString(result) must include("ACY &amp; Co")
+      "must return the guard's result and not render the view" in {
+        val blocked = Results.Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+        val result  = controllerFor(isAgent = true, guardFor(Some(blocked))).onPageLoad("ACY-001")(FakeRequest())
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+      }
     }
 
-  }
+    "when the user is not an agent" - {
 
-  "when the user is not an agent" - {
+      "must redirect to UnauthorisedController" in {
+        val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
 
-    "must redirect to UnauthorisedController" in {
-      // default FakeIdentifierAction has no agent reference
-      val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
-
-      status(result) mustEqual SEE_OTHER
-      redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+      }
     }
   }
 }

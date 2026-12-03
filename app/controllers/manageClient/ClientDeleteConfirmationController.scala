@@ -30,12 +30,13 @@ class ClientDeleteConfirmationController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  agentClientOrgGuard: AgentClientOrgAuthorisationGuard,
   view: ClientDeletedView
 ) extends FrontendBaseController
     with I18nSupport {
   // TODO the clientId needs to be taken from session last deleted client
-  def onPageLoad(clientId: String): Action[AnyContent] = (identify andThen getData andThen requireData) {
-    implicit request =>
+  def onPageLoad(clientId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen agentClientOrgGuard) { implicit request =>
       if (!request.isAgent) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {
@@ -46,5 +47,5 @@ class ClientDeleteConfirmationController @Inject() (
         case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }*/
       }
-  }
+    }
 }

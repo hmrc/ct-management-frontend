@@ -17,19 +17,18 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.{DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction}
-
+import controllers.actions.*
 import models.UserAnswers
-//import models.manageClient.ClientList
+import models.requests.DataRequest
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.*
+import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-//import pages.manageClient.DeletedClientListPage
-import play.api.mvc.MessagesControllerComponents
+import play.api.mvc.{MessagesControllerComponents, Result, Results}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
 import views.html.manageClient.ClientDeletedView
+
 import scala.concurrent.{ExecutionContext, Future}
 
 class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar {
@@ -40,7 +39,17 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[ClientDeletedView]
 
-  private def controllerFor(isAgent: Boolean) = {
+  // Stub guard: lets the request through, or blocks it with the given result
+  private def guardFor(blockWith: Option[Result] = None): AgentClientOrgAuthorisationGuard =
+    new AgentClientOrgAuthorisationGuard(mock[AgentClientAuthorisationGuard]) {
+      override def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        Future.successful(blockWith)
+    }
+
+  private def controllerFor(
+    isAgent: Boolean,
+    guard: AgentClientOrgAuthorisationGuard = guardFor()
+  ) = {
     val repo = mock[SessionRepository]
     when(repo.get(any[String]())).thenReturn(Future.successful(Some(UserAnswers("test-user-id"))))
 
@@ -52,13 +61,14 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
       ),
       new DataRetrievalActionImpl(repo),
       new DataRequiredActionImpl(),
+      guard,
       view
     )
   }
 
   "ClientDeleteConfirmationController" - {
 
-    "when the user is an agent" - {
+    "when the user is an agent and the guard allows the request" - {
 
       "must return OK and show the client identifier for a GET" in {
         val result = controllerFor(isAgent = true).onPageLoad("ACY-001")(FakeRequest())
@@ -78,19 +88,27 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
         status(result) mustEqual OK
         contentAsString(result) must include("ACY &amp; Co")
       }
-
     }
 
-    "when the user is not an agent" - {
+    "when the agent client/org guard blocks the request" - {
 
-      "must redirect to UnauthorisedController" in {
-        // default FakeIdentifierAction has no agent reference
-        val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
+      "must return the guard's result and not render the view" in {
+        val blocked = Results.Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+        val result  = controllerFor(isAgent = true, guardFor(Some(blocked))).onPageLoad("ACY-001")(FakeRequest())
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
       }
     }
 
+    "when the user is not an agent" - {
+
+      "must redirect to UnauthorisedController" in {
+        val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+      }
+    }
   }
 }

@@ -16,7 +16,7 @@
 
 package controllers.manageClient
 
-import controllers.actions.{DataRequiredAction, DataRetrievalAction, IdentifierAction}
+import controllers.actions.{AgentClientOrgAuthorisationGuard, DataRequiredAction, DataRetrievalAction, IdentifierAction}
 //import pages.manageClient.AmendedClientReferencePage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -30,11 +30,12 @@ class ClientReferenceUpdatedController @Inject() (
   identify: IdentifierAction,
   getData: DataRetrievalAction,
   requireData: DataRequiredAction,
+  agentClientOrgGuard: AgentClientOrgAuthorisationGuard,
   view: ClientReferenceUpdatedView
 ) extends FrontendBaseController
     with I18nSupport {
-  def onPageLoad(clientId: String): Action[AnyContent] = (identify andThen getData andThen requireData) {
-    implicit request =>
+  def onPageLoad(clientId: String): Action[AnyContent] =
+    (identify andThen getData andThen requireData andThen agentClientOrgGuard) { implicit request =>
       if (!request.isAgent) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {
@@ -45,5 +46,5 @@ class ClientReferenceUpdatedController @Inject() (
        case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }*/
       }
-  }
+    }
 }
