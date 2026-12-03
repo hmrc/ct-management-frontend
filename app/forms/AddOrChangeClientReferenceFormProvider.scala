@@ -26,7 +26,6 @@ class AddOrChangeClientReferenceFormProvider @Inject() extends Mappings {
   private val maxLength = 20
   private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]{1,20}$"
 
-
   def apply(): Form[String] =
     Form(
       "value" -> text("addOrChangeClientReference.error.required")

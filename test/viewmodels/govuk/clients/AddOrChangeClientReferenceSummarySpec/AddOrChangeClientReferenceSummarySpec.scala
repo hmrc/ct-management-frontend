@@ -23,19 +23,19 @@ import play.api.test.Helpers.running
 import viewmodels.checkAnswers.AddOrChangeClientReferenceSummary
 
 class AddOrChangeClientReferenceSummarySpec extends SpecBase {
-  
+
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
-    
+
   "AddOrChangeClientReferenceSummary" - {
-    
+
     "must return summary list row with updated ref" in {
       val application = agentApplication
-      
+
       running(application) {
 
         implicit val msgs: Messages = messages(application)
-        
+
         val result = AddOrChangeClientReferenceSummary.row("updated ref")
 
         result.key.content.asHtml.toString() mustEqual msgs("addOrChangeClientReference.checkYourAnswersLabel")

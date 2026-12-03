@@ -24,15 +24,15 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import views.html.clients.AddOrChangeClientReferenceView
 
-
 class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new AddOrChangeClientReferenceFormProvider()
-  val form = formProvider()
+  val form         = formProvider()
 
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
 
-  lazy val addOrChangeClientReferenceRoute = controllers.clients.routes.AddOrChangeClientReferenceController.onPageLoad().url
+  lazy val addOrChangeClientReferenceRoute =
+    controllers.clients.routes.AddOrChangeClientReferenceController.onPageLoad().url
 
   "AddOrChangeClientReference Controller" - {
 
@@ -42,8 +42,8 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
 
       running(application) {
         val request = FakeRequest(GET, addOrChangeClientReferenceRoute)
-        val result = route(application, request).value
-        val view = application.injector.instanceOf[AddOrChangeClientReferenceView]
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[AddOrChangeClientReferenceView]
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(formProvider.apply())(request, messages(application)).toString
@@ -62,7 +62,9 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.clients.routes.ConfirmClientReferenceController.onPageLoad("answer").url
+        redirectLocation(result).value mustEqual controllers.clients.routes.ConfirmClientReferenceController
+          .onPageLoad("answer")
+          .url
       }
     }
 

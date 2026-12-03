@@ -22,11 +22,11 @@ import play.api.data.FormError
 
 class AddOrChangeClientReferenceFormProviderSpec extends StringFieldBehaviours {
 
-  val requiredKey = "addOrChangeClientReference.error.required"
-  val lengthKey = "addOrChangeClientReference.error.length"
-  val regexKey = "addOrChangeClientReference.error.regex"
+  val requiredKey       = "addOrChangeClientReference.error.required"
+  val lengthKey         = "addOrChangeClientReference.error.length"
+  val regexKey          = "addOrChangeClientReference.error.regex"
   private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]{1,20}$"
-  val maxLength = 20
+  val maxLength         = 20
 
   val form = new AddOrChangeClientReferenceFormProvider()()
 
@@ -48,13 +48,15 @@ class AddOrChangeClientReferenceFormProviderSpec extends StringFieldBehaviours {
         "Smith/Jones",
         "Smith-Jones",
         "Jones'",
-        "Jones, Brown'",
+        "Jones, Brown'"
       )
 
       validInputs.foreach { input =>
-        val result = form.bind(Map(
-          fieldName -> input
-        ))
+        val result = form.bind(
+          Map(
+            fieldName -> input
+          )
+        )
         result.errors must be(empty)
       }
     }
@@ -68,9 +70,11 @@ class AddOrChangeClientReferenceFormProviderSpec extends StringFieldBehaviours {
 
     "fail when length exceeds maximum" in {
       val longName = "a" * 21
-      val result = form.bind(Map(
-        fieldName -> longName,
-      ))
+      val result   = form.bind(
+        Map(
+          fieldName -> longName
+        )
+      )
       result.errors must contain(FormError(fieldName, lengthKey, Seq(maxLength)))
     }
 

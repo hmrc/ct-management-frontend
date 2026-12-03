@@ -33,14 +33,13 @@ class ConfirmClientReferenceViewSpec extends SpecBase {
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
 
-  val application: Application = agentApplication
+  val application: Application         = agentApplication
   val view: ConfirmClientReferenceView = application.injector.instanceOf[ConfirmClientReferenceView]
 
   implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
-  implicit val messages: Messages = MessagesImpl(Lang.defaultLang, messagesApi)
+  implicit val messages: Messages       = MessagesImpl(Lang.defaultLang, messagesApi)
 
   implicit val request: FakeRequest[_] = FakeRequest()
-
 
   val updatedRef = "updatedRef"
 

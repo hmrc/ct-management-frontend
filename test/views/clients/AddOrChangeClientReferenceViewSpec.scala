@@ -32,7 +32,7 @@ class AddOrChangeClientReferenceViewSpec extends SpecBase {
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
 
-  val application: Application         = agentApplication
+  val application: Application             = agentApplication
   val view: AddOrChangeClientReferenceView = application.injector.instanceOf[AddOrChangeClientReferenceView]
 
   implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
@@ -41,7 +41,7 @@ class AddOrChangeClientReferenceViewSpec extends SpecBase {
   implicit val request: FakeRequest[_] = FakeRequest()
 
   private val formProvider = new AddOrChangeClientReferenceFormProvider()
-  private val form = formProvider()
+  private val form         = formProvider()
 
   def render(form: Form[_]): Document =
     Jsoup.parse(view(form)(request, messages).toString)

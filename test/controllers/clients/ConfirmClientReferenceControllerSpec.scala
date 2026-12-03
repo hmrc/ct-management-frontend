@@ -43,7 +43,8 @@ class ConfirmClientReferenceControllerSpec extends SpecBase {
       val application = agentApplication
 
       running(application) {
-        val request = FakeRequest(GET, controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url)
+        val request =
+          FakeRequest(GET, controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url)
 
         val result = route(application, request).value
 
@@ -64,7 +65,9 @@ class ConfirmClientReferenceControllerSpec extends SpecBase {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.clients.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName).url
+        redirectLocation(result).value mustEqual controllers.clients.routes.ClientReferenceUpdatedController
+          .onPageLoad(client.companyName)
+          .url
       }
     }
   }

@@ -19,21 +19,21 @@ package models.manageClient
 import play.api.libs.json.{Json, OFormat}
 
 case class AllClients(
-                       clientCount: Int,
-                       clientList: List[ClientList],
-                       clientNameStartChars: List[String]
-                     )
+  clientCount: Int,
+  clientList: List[ClientList],
+  clientNameStartChars: List[String]
+)
 
 object AllClients {
   implicit val format: OFormat[AllClients] = Json.format[AllClients]
 }
 
 case class ClientList(
-                       utr: String,
-                       companyRegNo: Option[String],
-                       companyName: String,
-                       agentOwnRef: Option[String]
-                     )
+  utr: String,
+  companyRegNo: Option[String],
+  companyName: String,
+  agentOwnRef: Option[String]
+)
 
 object ClientList {
   implicit val format: OFormat[ClientList] = Json.format[ClientList]
