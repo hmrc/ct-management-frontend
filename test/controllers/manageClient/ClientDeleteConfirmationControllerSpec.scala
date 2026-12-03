@@ -55,13 +55,15 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
 
     new ClientDeleteConfirmationController(
       cc,
-      new StubIdentifierAction(
-        irAgentReference = if (isAgent) Some("ABC123") else None,
-        isAgentUser = isAgent
+      new CTActions(
+        new StubIdentifierAction(
+          irAgentReference = if (isAgent) Some("ABC123") else None,
+          isAgentUser = isAgent
+        ),
+        new DataRetrievalActionImpl(repo),
+        new DataRequiredActionImpl(),
+        guard
       ),
-      new DataRetrievalActionImpl(repo),
-      new DataRequiredActionImpl(),
-      guard,
       view
     )
   }

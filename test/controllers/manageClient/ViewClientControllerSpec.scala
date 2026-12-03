@@ -14,23 +14,21 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.*
-import controllers.manageClient.ViewClientController
-import models.agentValidation.HasClient
 import models.UserAnswers
 import models.manageClient.ClientList
+import models.requests.DataRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.{AgentSelectedClientPage, UtrQuery}
-import play.api.mvc.MessagesControllerComponents
+import pages.manageClient.AgentSelectedClientPage
+import play.api.mvc.{MessagesControllerComponents, Result, Results}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
-import services.agentValidation.HasClientService
 import views.html.manageClient.ClientView
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -45,101 +43,82 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
 
   private val client = ClientList("1234567890", Some("12345678"), "Acme Ltd", Some("REF-1"))
 
-  // Agent has selected a client and the UTR is stored
-  private val withClient = UserAnswers("test-user-id")
-    .set(AgentSelectedClientPage, client)
-    .success
-    .value
-    .set(UtrQuery, client.utr)
-    .success
-    .value
+  private val withClient = UserAnswers("test-user-id").set(AgentSelectedClientPage, client).success.value
+  private val noClient   = UserAnswers("test-user-id")
 
-  // UTR in session (so the guard can run) but no selected client
-  private val utrOnly = UserAnswers("test-user-id").set(UtrQuery, client.utr).success.value
-
-  // Neither UTR nor client in session
-  private val noUtr = UserAnswers("test-user-id")
-
-  private val clientFound: Future[HasClient]    = Future.successful(HasClient(status = true))
-  private val clientNotFound: Future[HasClient] = Future.successful(HasClient(status = false))
+  // Stub guard: lets the request through, or blocks it with the given result
+  private def guardFor(blockWith: Option[Result] = None): AgentClientOrgAuthorisationGuard =
+    new AgentClientOrgAuthorisationGuard(mock[AgentClientAuthorisationGuard]) {
+      override def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+        Future.successful(blockWith)
+    }
 
   private def controllerFor(
     isAgent: Boolean,
     answers: Option[UserAnswers],
-    hasClient: Future[HasClient] = clientFound
+    guard: AgentClientOrgAuthorisationGuard = guardFor()
   ) = {
     val repo = mock[SessionRepository]
     when(repo.get(any[String]())).thenReturn(Future.successful(answers))
 
-    val hasClientService = mock[HasClientService]
-    when(hasClientService.getHasClient(any())(any())).thenReturn(hasClient)
-
     new ViewClientController(
       cc,
-      new StubIdentifierAction(
-        irAgentReference = if (isAgent) Some("ABC123") else None,
-        isAgentUser = isAgent
+      new CTActions(
+        new StubIdentifierAction(
+          irAgentReference = if (isAgent) Some("ABC123") else None,
+          isAgentUser = isAgent
+        ),
+        new DataRetrievalActionImpl(repo),
+        new DataRequiredActionImpl(),
+        guard
       ),
-      new DataRetrievalActionImpl(repo),
-      new DataRequiredActionImpl(),
-      new AgentClientOrgAuthorisationGuard(new AgentClientAuthorisationGuard(hasClientService)),
       view
     )
   }
 
   "ViewClientController" - {
 
-    "must show the selected client for an agent whose client check passes" in {
-      val result = controllerFor(true, Some(withClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
+    "when the user is an agent" - {
 
-      status(result) mustEqual OK
-      contentAsString(result) must include("Acme Ltd")
-    }
+      "must return OK and show the selected client" in {
+        val result = controllerFor(isAgent = true, Some(withClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
 
-    "must redirect to journey recovery when no client has been selected" in {
-      val result = controllerFor(true, Some(utrOnly)).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-      status(result) mustEqual SEE_OTHER
-      redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-    }
-
-    "must redirect to journey recovery when there is no session" in {
-      val result = controllerFor(true, None).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-      status(result) mustEqual SEE_OTHER
-      redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-    }
-
-    "must redirect an organisation to unauthorised" in {
-      val result = controllerFor(false, Some(withClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-      status(result) mustEqual SEE_OTHER
-      redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-    }
-
-    "client authorisation guard" - {
-
-      "must redirect an agent to unauthorised when the UTR is not associated with the client" in {
-        val result = controllerFor(true, Some(withClient), clientNotFound)
-          .onPageLoad()(FakeRequest(GET, "/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+        status(result) mustEqual OK
+        contentAsString(result) must include("Acme Ltd")
+        contentAsString(result) must include("1234567890")
       }
 
-      "must redirect an agent to unauthorised when there is no UTR in the session" in {
-        val result = controllerFor(true, Some(noUtr)).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-      }
-
-      "must redirect an agent to journey recovery when the has-client call fails" in {
-        val result = controllerFor(true, Some(withClient), Future.failed(new RuntimeException("upstream error")))
-          .onPageLoad()(FakeRequest(GET, "/view-client"))
+      "must redirect to journey recovery when no client has been selected" in {
+        val result = controllerFor(isAgent = true, Some(noClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+
+      "must redirect to journey recovery when there is no session" in {
+        val result = controllerFor(isAgent = true, None).onPageLoad()(FakeRequest(GET, "/view-client"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+
+      "must return the guard's result and not render the view when the guard blocks the request" in {
+        val blocked = Results.Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+        val result  = controllerFor(isAgent = true, Some(withClient), guardFor(Some(blocked)))
+          .onPageLoad()(FakeRequest(GET, "/view-client"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
+      }
+    }
+
+    "when the user is not an agent" - {
+
+      "must redirect to UnauthorisedController" in {
+        val result = controllerFor(isAgent = false, Some(withClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
       }
     }
   }

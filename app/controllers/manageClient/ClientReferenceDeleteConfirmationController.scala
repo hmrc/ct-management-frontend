@@ -27,16 +27,13 @@ import javax.inject.Inject
 
 class ClientReferenceDeleteConfirmationController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
-  agentClientOrgGuard: AgentClientOrgAuthorisationGuard,
+  ctActions: CTActions,
   view: ClientReferenceDeletedConfirmationView
 ) extends FrontendBaseController
     with I18nSupport {
 
   def onPageLoad(clientId: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen agentClientOrgGuard) { implicit request =>
+    ctActions.authorised { implicit request =>
       if (!request.isAgent) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {

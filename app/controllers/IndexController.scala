@@ -48,7 +48,7 @@ class IndexController @Inject() (
     identify.async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-      val emptyAnswers = UserAnswers(request.userId)
+      val emptyAnswers                                       = UserAnswers(request.userId)
       // TODO Temp placeholder when the new home screen is developed the below link needs corrected
       val answersAndLinkFlag: Future[(UserAnswers, Boolean)] =
         if (request.isAgent) {

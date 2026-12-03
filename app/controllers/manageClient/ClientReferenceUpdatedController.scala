@@ -16,7 +16,7 @@
 
 package controllers.manageClient
 
-import controllers.actions.{AgentClientOrgAuthorisationGuard, DataRequiredAction, DataRetrievalAction, IdentifierAction}
+import controllers.actions.CTActions
 //import pages.manageClient.AmendedClientReferencePage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -27,15 +27,12 @@ import javax.inject.Inject
 
 class ClientReferenceUpdatedController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
-  agentClientOrgGuard: AgentClientOrgAuthorisationGuard,
+  ctActions: CTActions,
   view: ClientReferenceUpdatedView
 ) extends FrontendBaseController
     with I18nSupport {
   def onPageLoad(clientId: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData andThen agentClientOrgGuard) { implicit request =>
+    ctActions.authorised { implicit request =>
       if (!request.isAgent) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {

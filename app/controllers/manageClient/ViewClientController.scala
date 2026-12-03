@@ -28,23 +28,19 @@ import javax.inject.Inject
 
 class ViewClientController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
-  agentClientOrgGuard: AgentClientOrgAuthorisationGuard,
+  ctActions: CTActions,
   view: ClientView
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(): Action[AnyContent] = (identify andThen getData andThen requireData andThen agentClientOrgGuard) {
-    implicit request =>
-      if (!request.isAgent) {
-        Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-      } else {
-        request.userAnswers.get(AgentSelectedClientPage) match {
-          case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
-          case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
+    if (!request.isAgent) {
+      Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+    } else {
+      request.userAnswers.get(AgentSelectedClientPage) match {
+        case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
+        case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
+    }
   }
 }
