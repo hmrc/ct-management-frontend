@@ -14,25 +14,33 @@
  * limitations under the License.
  */
 
-package controllers.clients
+// TODO: Temporary impl to test if the client list can be loaded
+package controllers.manageClient
 
 import controllers.actions.*
+import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import views.html.clients.ClientDeletedView
+import views.html.manageClient.ClientView
 
 import javax.inject.Inject
 
-class ClientDeleteConfirmationController @Inject() (
+class ViewClientController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
-  view: ClientDeletedView
+  ctActions: CTActions,
+  view: ClientView
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(clientId: String): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
-    Ok(view(clientId.trim))
+  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
+    if (!request.isAgent) {
+      Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+    } else {
+      request.userAnswers.get(AgentSelectedClientPage) match {
+        case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
+        case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+    }
   }
 }

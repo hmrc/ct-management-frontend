@@ -16,27 +16,25 @@
 
 package controllers.actions
 
-import controllers.routes
-import models.requests.IdentifierRequest
-import play.api.Logging
-import play.api.mvc.Results.Redirect
+import models.requests.DataRequest
 import play.api.mvc.{ActionFilter, Result}
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
+/** For pages used by both organisations and agents. Organisations have no client to check, so they pass straight
+  * through. Agents are handed to the mandatory client check in AgentClientAuthorisationGuard.
+  */
 @Singleton
-class AgentOnlyAction @Inject() (implicit val executionContext: ExecutionContext)
-    extends ActionFilter[IdentifierRequest]
-    with Logging {
+class AgentClientOrgAuthorisationGuard @Inject() (
+  agentClientAuthorisationGuard: AgentClientAuthorisationGuard
+)(implicit val executionContext: ExecutionContext)
+    extends ActionFilter[DataRequest] {
 
-  override protected def filter[A](request: IdentifierRequest[A]): Future[Option[Result]] =
-    Future.successful(
-      if (request.irAgentReference.isDefined) {
-        None
-      } else {
-        logger.warn("Unauthorised: non-agent attempted to access agent-only page")
-        Some(Redirect(routes.UnauthorisedController.onPageLoad()))
-      }
-    )
+  def filter[A](request: DataRequest[A]): Future[Option[Result]] =
+    if (request.isAgent) {
+      agentClientAuthorisationGuard.filter(request)
+    } else {
+      Future.successful(None)
+    }
 }

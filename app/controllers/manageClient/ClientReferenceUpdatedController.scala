@@ -14,25 +14,34 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
-import controllers.actions.{AgentOnlyAction, IdentifierAction}
+import controllers.actions.CTActions
+//import pages.manageClient.AmendedClientReferencePage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import views.html.clients.ClientReferenceUpdatedView
+import views.html.manageClient.ClientReferenceUpdatedView
 
 import javax.inject.Inject
 
 class ClientReferenceUpdatedController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
+  ctActions: CTActions,
   view: ClientReferenceUpdatedView
 ) extends FrontendBaseController
     with I18nSupport {
-
-  def onPageLoad(clientId: String): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
-    Ok(view(clientId.trim))
-  }
+  def onPageLoad(clientId: String): Action[AnyContent] =
+    ctActions.authorised { implicit request =>
+      if (!request.isAgent) {
+        Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+      } else {
+        Ok(view(clientId.trim))
+        // TODO the clientRef needs to be taken from session last deleted client reference deletedClientReference.agentOwnRef
+        /*request.userAnswers.get(AmendedClientReferencePage) match {
+       case Some(amendedClientReference) => Ok(view(deletedClientReference.agentOwnRef.trim))
+       case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }*/
+      }
+    }
 }
