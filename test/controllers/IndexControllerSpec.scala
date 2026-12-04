@@ -43,6 +43,8 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[IndexView]
 
+  private val userId = "test-user-id"
+
   private val clients = AllClients(
     2,
     List(
@@ -72,66 +74,118 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
     captor.getValue
   }
 
-  private def mocks() = {
+  private def mocks(existing: Option[UserAnswers] = None) = {
     val repo    = mock[SessionRepository]
     val service = mock[AllClientsService]
+    when(repo.get(any[String]())).thenReturn(Future.successful(existing))
     when(repo.set(any[UserAnswers]())).thenReturn(Future.successful(true))
     (repo, service)
   }
 
   "IndexController" - {
 
-    "for an agent" - {
+    "when no session exists" - {
 
-      "must save all clients in the session and show the All clients link" in {
-        val (repo, service) = mocks()
-        when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+      "for an agent" - {
+
+        "must save all clients in the session and show the All clients link" in {
+          val (repo, service) = mocks()
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+
+          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+
+          status(result) mustEqual OK
+          contentAsString(result) must include(allClientsUrl)
+
+          val saved = savedAnswers(repo)
+          saved.id mustEqual userId
+          saved.get(AllClientsPage) mustEqual Some(clients)
+        }
+
+        "must not show the link when the client list is empty" in {
+          val (repo, service) = mocks()
+          when(service.getAllClients(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(AllClients(0, Nil, Nil)))
+
+          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+
+          status(result) mustEqual OK
+          contentAsString(result) mustNot include(allClientsUrl)
+        }
+
+        "must still load the page, without the link, when the clients cannot be retrieved" in {
+          val (repo, service) = mocks()
+          when(service.getAllClients(any[HeaderCarrier]()))
+            .thenReturn(Future.failed(new RuntimeException("boom")))
+
+          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+
+          status(result) mustEqual OK
+          contentAsString(result) mustNot include(allClientsUrl)
+          savedAnswers(repo).get(AllClientsPage) mustBe None
+        }
+      }
+
+      "for an organisation" - {
+
+        "must create an empty session, not call the client service and show no link" in {
+          val (repo, service) = mocks()
+
+          val result = controllerFor(false, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+
+          status(result) mustEqual OK
+          contentAsString(result) mustNot include(allClientsUrl)
+          verifyNoInteractions(service)
+          savedAnswers(repo).get(AllClientsPage) mustBe None
+        }
+      }
+    }
+
+    "when a session already exists" - {
+
+      "must not overwrite the session or call the client service, and show the link when clients are stored" in {
+        val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+        val (repo, service) = mocks(Some(existing))
 
         val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
 
         status(result) mustEqual OK
         contentAsString(result) must include(allClientsUrl)
-
-        val saved = savedAnswers(repo)
-        saved.id mustEqual "test-user-id"
-        saved.get(AllClientsPage) mustEqual Some(clients)
+        verify(repo, never()).set(any[UserAnswers]())
+        verifyNoInteractions(service)
       }
 
-      "must not show the link when the client list is empty" in {
-        val (repo, service) = mocks()
-        when(service.getAllClients(any[HeaderCarrier]()))
-          .thenReturn(Future.successful(AllClients(0, Nil, Nil)))
+      "must not show the link when the stored client list is empty" in {
+        val existing        = UserAnswers(userId).set(AllClientsPage, AllClients(0, Nil, Nil)).get
+        val (repo, service) = mocks(Some(existing))
 
         val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
 
         status(result) mustEqual OK
         contentAsString(result) mustNot include(allClientsUrl)
+        verify(repo, never()).set(any[UserAnswers]())
+        verifyNoInteractions(service)
       }
 
-      "must still load the page, without the link, when the clients cannot be retrieved" in {
-        val (repo, service) = mocks()
-        when(service.getAllClients(any[HeaderCarrier]()))
-          .thenReturn(Future.failed(new RuntimeException("boom")))
+      "must not show the link when no clients are stored" in {
+        val (repo, service) = mocks(Some(UserAnswers(userId)))
 
         val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
 
         status(result) mustEqual OK
         contentAsString(result) mustNot include(allClientsUrl)
-        savedAnswers(repo).get(AllClientsPage) mustBe None
+        verify(repo, never()).set(any[UserAnswers]())
+        verifyNoInteractions(service)
       }
-    }
 
-    "for an organisation" - {
-
-      "must create an empty session, not call the client service and show no link" in {
-        val (repo, service) = mocks()
+      "must not write to the session for an organisation" in {
+        val (repo, service) = mocks(Some(UserAnswers(userId)))
 
         val result = controllerFor(false, repo, service).onPageLoad()(FakeRequest(GET, "/"))
 
         status(result) mustEqual OK
-        contentAsString(result) mustNot include(allClientsUrl)
+        verify(repo, never()).set(any[UserAnswers]())
         verifyNoInteractions(service)
-        savedAnswers(repo).get(AllClientsPage) mustBe None
       }
     }
   }

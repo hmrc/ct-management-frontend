@@ -48,26 +48,40 @@ class IndexController @Inject() (
     identify.async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-      val emptyAnswers                                       = UserAnswers(request.userId)
-      // TODO Temp placeholder when the new home screen is developed the below link needs corrected
-      val answersAndLinkFlag: Future[(UserAnswers, Boolean)] =
-        if (request.isAgent) {
-          allClientsService.getAllClients
-            .flatMap { allClients =>
-              Future
-                .fromTry(emptyAnswers.set(AllClientsPage, allClients))
-                .map(answers => (answers, allClients.clientList.nonEmpty))
-            }
-            .recover { case NonFatal(e) =>
-              logger.error("Could not retrieve all clients", e)
-              (emptyAnswers, false)
-            }
-        } else {
-          Future.successful((emptyAnswers, false))
-        }
+      sessionRepository.get(request.userId).flatMap {
+        case Some(existingAnswers) =>
+          // Session already exists: leave it untouched
+          Future.successful(Ok(view(showAllClientsLink(existingAnswers))))
 
-      answersAndLinkFlag.flatMap { case (answers, showAllClientsLink) =>
-        sessionRepository.set(answers).map(_ => Ok(view(showAllClientsLink)))
+        case None =>
+          initialiseAnswers(request.userId, request.isAgent).flatMap { case (answers, showLink) =>
+            sessionRepository.set(answers).map(_ => Ok(view(showLink)))
+          }
       }
     }
+
+  // TODO Temp placeholder when the new home screen is developed the below link needs corrected
+  private def showAllClientsLink(answers: UserAnswers): Boolean =
+    answers.get(AllClientsPage).exists(_.clientList.nonEmpty)
+
+  private def initialiseAnswers(userId: String, isAgent: Boolean)(implicit
+    hc: HeaderCarrier
+  ): Future[(UserAnswers, Boolean)] = {
+    val emptyAnswers = UserAnswers(userId)
+
+    if (isAgent) {
+      allClientsService.getAllClients
+        .flatMap { allClients =>
+          Future
+            .fromTry(emptyAnswers.set(AllClientsPage, allClients))
+            .map(answers => (answers, allClients.clientList.nonEmpty))
+        }
+        .recover { case NonFatal(e) =>
+          logger.error("Could not retrieve all clients", e)
+          (emptyAnswers, false)
+        }
+    } else {
+      Future.successful((emptyAnswers, false))
+    }
+  }
 }
