@@ -55,7 +55,10 @@ breadcrumbs.ViewClients=View clients
 breadcrumbs.clientsName=Clients name
 breadcrumbs.manageClient=Manage your client reference
 
-
+agent.clientListSearch.utr = UTR
+agent.clientListSearch.clientName = Client Name
+agent.clientListSearch.companyRegNo = Company Registration Number
+agent.clientListSearch.clientReference = Your client reference
 
 clientDeleted.title=Client deleted – View Corporation Tax – GOV.UK
 clientDeleted.heading=Client deleted
