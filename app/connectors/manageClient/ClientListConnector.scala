@@ -17,24 +17,96 @@
 package connectors.manageClient
 
 import models.manageClient.AllClients
-import play.api.Logging
-import uk.gov.hmrc.*
-import uk.gov.hmrc.http.HttpReads.Implicits.*
-import uk.gov.hmrc.http.client.HttpClientV2
-import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps}
-import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
-import java.net.URL
 import javax.inject.Inject
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.Future
+import play.api.libs.json.*
+import uk.gov.hmrc.http.HeaderCarrier
 
-class ClientListConnector @Inject() (http: HttpClientV2, config: ServicesConfig)(implicit ec: ExecutionContext)
-    extends Logging {
+import play.api.Logging
 
+class ClientListConnector @Inject() (
+) extends Logging {
+//todo replace with prev version from git repo with this below stub
   def getAllClients()(implicit
     hc: HeaderCarrier
   ): Future[AllClients] = {
-    val baseUrl  = config.baseUrl("corporation-tax")
+
+    val stubJson = Json.parse("""
+      {
+        "clientCount": 10,
+        "clientList": [
+          {
+            "utr": "8754000131",
+            "companyRegNo": "12345678",
+            "companyName": "ABC Technologies Ltd",
+            "agentOwnRef": "AGENT001"
+          },
+          {
+            "utr": "9363636936",
+            "companyRegNo": "23456789",
+            "companyName": "XYZ Solutions Ltd",
+            "agentOwnRef": "AGENT002"
+          },
+          {
+            "utr": "9369369363",
+            "companyRegNo": null,
+            "companyName": "Global Trading Ltd",
+            "agentOwnRef": "AGENT003"
+          },
+          {
+            "utr": "8754000068",
+            "companyRegNo": "45678901",
+            "companyName": "Green Energy Ltd",
+            "agentOwnRef": null
+          },
+          {
+            "utr": "1221702595",
+            "companyRegNo": null,
+            "companyName": "Bright Future Consulting",
+            "agentOwnRef": null
+          },
+          {
+            "utr": "3818618039",
+            "companyRegNo": "67890123",
+            "companyName": "Prime Construction Ltd",
+            "agentOwnRef": "AGENT006"
+          },
+          {
+            "utr": "6212121621",
+            "companyRegNo": "78901234",
+            "companyName": "Digital Innovations Ltd",
+            "agentOwnRef": "AGENT007"
+          },
+          {
+            "utr": "6212811176",
+            "companyRegNo": null,
+            "companyName": "Sunrise Retail Ltd",
+            "agentOwnRef": "AGENT008"
+          },
+          {
+            "utr": "6216216212",
+            "companyRegNo": "90123456",
+            "companyName": "Elite Financial Services Ltd",
+            "agentOwnRef": null
+          },
+          {
+            "utr": "6216216213",
+            "companyRegNo": "01234567",
+            "companyName": "Northstar Logistics Ltd",
+            "agentOwnRef": "AGENT010"
+          }
+        ],
+        "clientNameStartChars": [
+          "A", "B", "D", "E", "G", "N", "P", "S", "X"
+        ]
+      }
+    """)
+
+    Future.successful(stubJson.as[AllClients])
+
+    /*
+    val baseUrl = config.baseUrl("corporation-tax")
     val url: URL =
       url"$baseUrl/corporation-tax/all-clients"
 
@@ -45,6 +117,6 @@ class ClientListConnector @Inject() (http: HttpClientV2, config: ServicesConfig)
         logger.error("Error Getting Client List")
         throw new RuntimeException(e.getMessage)
       }
+     */
   }
-
 }

@@ -17,21 +17,28 @@
 package controllers
 
 import base.SpecBase
-import controllers.actions.StubIdentifierAction
+import config.FrontendAppConfig
+import controllers.actions.HomeIdentifierAction
 import models.UserAnswers
+import models.agentValidation.ClientListDownloadStatusTransformed
+import models.agentValidation.ClientListDownloadStatusTransformed.{Failed, InProgress, InitiateDownload, Succeeded}
 import models.manageClient.{AllClients, ClientList}
+import models.requests.IdentifierRequest
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import pages.manageClient.AllClientsPage
-import play.api.mvc.MessagesControllerComponents
+import play.api.i18n.Messages
+import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
+import services.agentValidation.ClientListDownloadStatusService
 import services.manageClient.AllClientsService
+import uk.gov.hmrc.auth.core.AuthConnector
 import uk.gov.hmrc.http.HeaderCarrier
-import views.html.IndexView
+import views.html.*
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -39,9 +46,15 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  private val application = applicationBuilder().build()
-  private val cc          = application.injector.instanceOf[MessagesControllerComponents]
-  private val view        = application.injector.instanceOf[IndexView]
+  private val application             = applicationBuilder().build()
+  private val cc                      = application.injector.instanceOf[MessagesControllerComponents]
+  private val bodyParsers             = application.injector.instanceOf[BodyParsers.Default]
+  private val appConfig               = application.injector.instanceOf[FrontendAppConfig]
+  private val orgView                 = application.injector.instanceOf[OrgHomeView]
+  private val agentView               = application.injector.instanceOf[AgentHomeView]
+  private val downloadInProgressView  = application.injector.instanceOf[AgentDownloadProgressView]
+  private val downloadFailedView      = application.injector.instanceOf[AgentDownloadFailedView]
+  private implicit val msgs: Messages = messages(application)
 
   private val userId = "test-user-id"
 
@@ -54,18 +67,47 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
     List("A", "B")
   )
 
-  private val allClientsUrl = controllers.manageClient.routes.AllClientsController.onPageLoad().url
+  private val emptyClients = AllClients(0, Nil, Nil)
 
-  private def controllerFor(isAgent: Boolean, repo: SessionRepository, service: AllClientsService) =
+  /** HomeIdentifierAction with authentication bypassed: builds the request the real action would build. `status` is
+    * None for an organisation, or the client list download status for an agent.
+    */
+  private class StubHomeIdentifier(status: Option[ClientListDownloadStatusTransformed])
+      extends HomeIdentifierAction(
+        mock[AuthConnector],
+        mock[ClientListDownloadStatusService],
+        appConfig,
+        bodyParsers
+      ) {
+    override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] =
+      status match {
+        case None    => block(IdentifierRequest(request, userId, Some("1234567890"), None))
+        case Some(s) =>
+          block(
+            IdentifierRequest(
+              request.addAttr(ClientListDownloadStatusTransformed.RequestKey, s),
+              userId,
+              None,
+              Some("ABC123")
+            )
+          )
+      }
+  }
+
+  private def controllerFor(
+    status: Option[ClientListDownloadStatusTransformed],
+    repo: SessionRepository,
+    service: AllClientsService
+  ) =
     new IndexController(
       cc,
-      new StubIdentifierAction(
-        irAgentReference = if (isAgent) Some("ABC123") else None,
-        isAgentUser = isAgent
-      ),
+      new StubHomeIdentifier(status),
       repo,
       service,
-      view
+      orgView,
+      agentView,
+      downloadInProgressView,
+      downloadFailedView
     )
 
   private def savedAnswers(repo: SessionRepository): UserAnswers = {
@@ -82,109 +124,155 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
     (repo, service)
   }
 
+  private val request = FakeRequest(GET, "/")
+
   "IndexController" - {
 
-    "when no session exists" - {
+    "for an organisation" - {
 
-      "for an agent" - {
+      "when no session exists" - {
 
-        "must save all clients in the session and show the All clients link" in {
+        "must create an empty session, not call the client service, and show the org home" in {
+          val (repo, service) = mocks()
+
+          val result = controllerFor(None, repo, service).onPageLoad()(request)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual orgView()(request, msgs).toString
+          verifyNoInteractions(service)
+
+          val saved = savedAnswers(repo)
+          saved.id mustEqual userId
+          saved.get(AllClientsPage) mustBe None
+        }
+      }
+
+      "when a session already exists" - {
+
+        "must not overwrite it, and show the org home" in {
+          val (repo, service) = mocks(Some(UserAnswers(userId)))
+
+          val result = controllerFor(None, repo, service).onPageLoad()(request)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual orgView()(request, msgs).toString
+          verify(repo, never()).set(any[UserAnswers]())
+          verifyNoInteractions(service)
+        }
+      }
+    }
+
+    "for an agent whose client list download has succeeded" - {
+
+      "when no session exists" - {
+
+        "must save all clients in the session and show the agent home with clients" in {
           val (repo, service) = mocks()
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
-          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           status(result) mustEqual OK
-          contentAsString(result) must include(allClientsUrl)
+          contentAsString(result) mustEqual agentView(true)(request, msgs).toString
 
           val saved = savedAnswers(repo)
           saved.id mustEqual userId
           saved.get(AllClientsPage) mustEqual Some(clients)
         }
 
-        "must not show the link when the client list is empty" in {
+        "must show the agent home without clients when the client list is empty" in {
           val (repo, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]()))
-            .thenReturn(Future.successful(AllClients(0, Nil, Nil)))
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
-          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           status(result) mustEqual OK
-          contentAsString(result) mustNot include(allClientsUrl)
+          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
         }
 
-        "must still load the page, without the link, when the clients cannot be retrieved" in {
+        "must still load the page, without clients, when the clients cannot be retrieved" in {
           val (repo, service) = mocks()
           when(service.getAllClients(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
-          val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           status(result) mustEqual OK
-          contentAsString(result) mustNot include(allClientsUrl)
+          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
+          // documents current behaviour: an empty session is still saved
           savedAnswers(repo).get(AllClientsPage) mustBe None
         }
       }
 
-      "for an organisation" - {
+      "when a session already exists" - {
 
-        "must create an empty session, not call the client service and show no link" in {
-          val (repo, service) = mocks()
+        "must not overwrite it or call the client service, and show clients when stored" in {
+          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+          val (repo, service) = mocks(Some(existing))
 
-          val result = controllerFor(false, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           status(result) mustEqual OK
-          contentAsString(result) mustNot include(allClientsUrl)
+          contentAsString(result) mustEqual agentView(true)(request, msgs).toString
+          verify(repo, never()).set(any[UserAnswers]())
           verifyNoInteractions(service)
-          savedAnswers(repo).get(AllClientsPage) mustBe None
+        }
+
+        "must show no clients when the stored client list is empty" in {
+          val existing        = UserAnswers(userId).set(AllClientsPage, emptyClients).get
+          val (repo, service) = mocks(Some(existing))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
+          verify(repo, never()).set(any[UserAnswers]())
+          verifyNoInteractions(service)
+        }
+
+        "must show no clients when none are stored" in {
+          val (repo, service) = mocks(Some(UserAnswers(userId)))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
+          verify(repo, never()).set(any[UserAnswers]())
+          verifyNoInteractions(service)
         }
       }
     }
 
-    "when a session already exists" - {
+    "for an agent whose client list download has not succeeded" - {
 
-      "must not overwrite the session or call the client service, and show the link when clients are stored" in {
-        val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
-        val (repo, service) = mocks(Some(existing))
+      "must show the in-progress page, and touch neither the session nor the client service, when in progress" in {
+        val (repo, service) = mocks()
 
-        val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+        val result = controllerFor(Some(InProgress), repo, service).onPageLoad()(request)
 
         status(result) mustEqual OK
-        contentAsString(result) must include(allClientsUrl)
-        verify(repo, never()).set(any[UserAnswers]())
+        contentAsString(result) mustEqual downloadInProgressView()(request, msgs).toString
+        verifyNoInteractions(repo)
         verifyNoInteractions(service)
       }
 
-      "must not show the link when the stored client list is empty" in {
-        val existing        = UserAnswers(userId).set(AllClientsPage, AllClients(0, Nil, Nil)).get
-        val (repo, service) = mocks(Some(existing))
+      "must show the in-progress page when the download must be initiated" in {
+        val (repo, service) = mocks()
 
-        val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+        val result = controllerFor(Some(InitiateDownload), repo, service).onPageLoad()(request)
 
         status(result) mustEqual OK
-        contentAsString(result) mustNot include(allClientsUrl)
-        verify(repo, never()).set(any[UserAnswers]())
+        contentAsString(result) mustEqual downloadInProgressView()(request, msgs).toString
+        verifyNoInteractions(repo)
         verifyNoInteractions(service)
       }
 
-      "must not show the link when no clients are stored" in {
-        val (repo, service) = mocks(Some(UserAnswers(userId)))
+      "must show the failed page when the download failed" in {
+        val (repo, service) = mocks()
 
-        val result = controllerFor(true, repo, service).onPageLoad()(FakeRequest(GET, "/"))
-
-        status(result) mustEqual OK
-        contentAsString(result) mustNot include(allClientsUrl)
-        verify(repo, never()).set(any[UserAnswers]())
-        verifyNoInteractions(service)
-      }
-
-      "must not write to the session for an organisation" in {
-        val (repo, service) = mocks(Some(UserAnswers(userId)))
-
-        val result = controllerFor(false, repo, service).onPageLoad()(FakeRequest(GET, "/"))
+        val result = controllerFor(Some(Failed), repo, service).onPageLoad()(request)
 
         status(result) mustEqual OK
-        verify(repo, never()).set(any[UserAnswers]())
+        contentAsString(result) mustEqual downloadFailedView()(request, msgs).toString
+        verifyNoInteractions(repo)
         verifyNoInteractions(service)
       }
     }

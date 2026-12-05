@@ -31,16 +31,14 @@ import scala.concurrent.Future
 
 class AllClientsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  requireData: DataRequiredAction,
+  ctActions: CTActions,
   view: AllClientsView,
   sessionRepository: SessionRepository
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(): Action[AnyContent] = (identify andThen getData andThen requireData) { implicit request =>
-    if (!request.isAgent) {
+  def onPageLoad(): Action[AnyContent] = ctActions.agentSession { implicit request =>
+    if (request.irAgentReference.isEmpty) {
       Redirect(controllers.routes.UnauthorisedController.onPageLoad())
     } else {
       request.userAnswers.get(AllClientsPage) match {
@@ -51,8 +49,8 @@ class AllClientsController @Inject() (
   }
 
   def selectClient(utr: String): Action[AnyContent] =
-    (identify andThen getData andThen requireData).async { implicit request =>
-      if (!request.isAgent) {
+    ctActions.agentSession.async { implicit request =>
+      if (request.irAgentReference.isEmpty) {
         Future.successful(
           Redirect(controllers.routes.UnauthorisedController.onPageLoad())
         )

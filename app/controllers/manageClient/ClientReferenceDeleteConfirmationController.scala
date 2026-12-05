@@ -34,7 +34,7 @@ class ClientReferenceDeleteConfirmationController @Inject() (
 
   def onPageLoad(clientId: String): Action[AnyContent] =
     ctActions.authorised { implicit request =>
-      if (!request.isAgent) {
+      if (request.irAgentReference.isEmpty) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {
         Ok(view(clientId.trim))

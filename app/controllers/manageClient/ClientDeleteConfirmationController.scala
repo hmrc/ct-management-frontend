@@ -34,7 +34,7 @@ class ClientDeleteConfirmationController @Inject() (
   // TODO the clientId needs to be taken from session last deleted client
   def onPageLoad(clientId: String): Action[AnyContent] =
     ctActions.authorised { implicit request =>
-      if (!request.isAgent) {
+      if (request.irAgentReference.isEmpty) {
         Redirect(controllers.routes.UnauthorisedController.onPageLoad())
       } else {
         Ok(view(clientId.trim))

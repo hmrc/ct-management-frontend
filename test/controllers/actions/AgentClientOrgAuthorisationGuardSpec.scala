@@ -38,10 +38,10 @@ class AgentClientOrgAuthorisationGuardSpec extends SpecBase with MockitoSugar {
   private val withoutUtr = UserAnswers("test-user-id")
 
   private def request(isAgent: Boolean, answers: UserAnswers) =
-    DataRequest(FakeRequest(), "test-user-id", answers, None, if (isAgent) Some("ABC123") else None, isAgent)
+    DataRequest(FakeRequest(), "test-user-id", answers, None, if (isAgent) Some("ABC123") else None)
 
   private def guardWith(service: HasClientService) =
-    new AgentClientOrgAuthorisationGuard(new AgentClientAuthorisationGuard(service))
+    new AgentClientOrgAuthorisationGuard(service)
 
   private val unauthorised = controllers.routes.UnauthorisedController.onPageLoad().url
 

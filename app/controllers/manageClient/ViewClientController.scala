@@ -33,8 +33,8 @@ class ViewClientController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
-    if (!request.isAgent) {
+  def onPageLoad(): Action[AnyContent] = ctActions.agentClient { implicit request =>
+    if (request.irAgentReference.isEmpty) {
       Redirect(controllers.routes.UnauthorisedController.onPageLoad())
     } else {
       request.userAnswers.get(AgentSelectedClientPage) match {
