@@ -23,8 +23,8 @@ import models.requests.DataRequest
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.UtrQuery
 import play.api.test.FakeRequest
+import queries.UtrQuery
 import services.agentValidation.HasClientService
 import uk.gov.hmrc.http.HeaderCarrier
 

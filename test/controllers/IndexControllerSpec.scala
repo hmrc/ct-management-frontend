@@ -24,6 +24,7 @@ import models.agentValidation.ClientListDownloadStatusTransformed
 import models.agentValidation.ClientListDownloadStatusTransformed.{Failed, InProgress, InitiateDownload, Succeeded}
 import models.manageClient.{AllClients, ClientList}
 import models.requests.IdentifierRequest
+import queries.UtrQuery
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
@@ -206,37 +207,80 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
       "when a session already exists" - {
 
-        "must not overwrite it or call the client service, and show clients when stored" in {
-          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+        "must call the client service, replace the stored clients, and show the agent home with clients" in {
+          val oldClients      = AllClients(1, List(ClientList("1111111111", None, "Old Ltd", None)), List("O"))
+          val existing        = UserAnswers(userId).set(AllClientsPage, oldClients).get
           val (repo, service) = mocks(Some(existing))
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          verify(repo, never()).set(any[UserAnswers]())
-          verifyNoInteractions(service)
+          verify(service).getAllClients(any[HeaderCarrier]())
+          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
         }
 
-        "must show no clients when the stored client list is empty" in {
-          val existing        = UserAnswers(userId).set(AllClientsPage, emptyClients).get
-          val (repo, service) = mocks(Some(existing))
-
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
-
-          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          verify(repo, never()).set(any[UserAnswers]())
-          verifyNoInteractions(service)
-        }
-
-        "must show no clients when none are stored" in {
+        "must store the clients when the session exists but has none stored" in {
           val (repo, service) = mocks(Some(UserAnswers(userId)))
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          contentAsString(result) mustEqual agentView(true)(request, msgs).toString
+          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
+        }
+
+        "must replace stored clients with an empty list and show the agent home without clients" in {
+          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+          val (repo, service) = mocks(Some(existing))
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
           val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
 
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          verify(repo, never()).set(any[UserAnswers]())
-          verifyNoInteractions(service)
+          savedAnswers(repo).get(AllClientsPage) mustEqual Some(emptyClients)
+        }
+
+        "must keep other session answers when refreshing the clients" in {
+          val existing        = UserAnswers(userId)
+            .set(AllClientsPage, emptyClients)
+            .flatMap(_.set(UtrQuery, "1234567890"))
+            .get
+          val (repo, service) = mocks(Some(existing))
+          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          status(result) mustEqual OK
+          val saved = savedAnswers(repo)
+          saved.get(AllClientsPage) mustEqual Some(clients)
+          saved.get(UtrQuery) mustEqual Some("1234567890")
+        }
+
+        "must keep the previously stored clients and still load the page when the refresh fails" in {
+          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+          val (repo, service) = mocks(Some(existing))
+          when(service.getAllClients(any[HeaderCarrier]()))
+            .thenReturn(Future.failed(new RuntimeException("boom")))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual agentView(true)(request, msgs).toString
+          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
+        }
+
+        "must show no clients when the refresh fails and none were stored" in {
+          val (repo, service) = mocks(Some(UserAnswers(userId)))
+          when(service.getAllClients(any[HeaderCarrier]()))
+            .thenReturn(Future.failed(new RuntimeException("boom")))
+
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
+          savedAnswers(repo).get(AllClientsPage) mustBe None
         }
       }
     }

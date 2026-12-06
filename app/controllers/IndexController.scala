@@ -75,23 +75,20 @@ class IndexController @Inject() (
     request: IdentifierRequest[AnyContent],
     hc: HeaderCarrier
   ): Future[Result] =
-    sessionRepository.get(request.userId).flatMap {
-      case Some(existing) => Future.successful(Ok(agentView(hasClients(existing))))
-      case None           =>
-        initialAnswers(request.userId).flatMap { answers =>
-          sessionRepository.set(answers).map(_ => Ok(agentView(hasClients(answers))))
-        }
-    }
+    for {
+      existing <- sessionRepository.get(request.userId)
+      base      = existing.getOrElse(UserAnswers(request.userId))
+      answers  <- refreshAllClients(base) // new request every time
+      _        <- sessionRepository.set(answers) // replaces the old AllClientsPage
+    } yield Ok(agentView(hasClients(answers)))
 
-  private def initialAnswers(userId: String)(implicit hc: HeaderCarrier): Future[UserAnswers] = {
-    val empty = UserAnswers(userId)
+  private def refreshAllClients(base: UserAnswers)(implicit hc: HeaderCarrier): Future[UserAnswers] =
     allClientsService.getAllClients
-      .flatMap(clients => Future.fromTry(empty.set(AllClientsPage, clients)))
+      .flatMap(clients => Future.fromTry(base.set(AllClientsPage, clients)))
       .recover { case NonFatal(e) =>
         logger.error("Could not retrieve all clients", e)
-        empty
+        base // keep whatever was already in session if the call fails
       }
-  }
 
   // TODO Temp placeholder until the new home screen is developed
   private def hasClients(answers: UserAnswers): Boolean =

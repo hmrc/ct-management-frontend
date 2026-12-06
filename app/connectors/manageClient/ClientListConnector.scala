@@ -37,49 +37,49 @@ class ClientListConnector @Inject() (
         "clientCount": 10,
         "clientList": [
           {
-            "utr": "8754000131",
+            "utr": "8901324101",
             "companyRegNo": "12345678",
             "companyName": "ABC Technologies Ltd",
             "agentOwnRef": "AGENT001"
           },
           {
-            "utr": "9363636936",
+            "utr": "8754000131",
             "companyRegNo": "23456789",
             "companyName": "XYZ Solutions Ltd",
             "agentOwnRef": "AGENT002"
           },
           {
-            "utr": "9369369363",
+            "utr": "8754000038",
             "companyRegNo": null,
             "companyName": "Global Trading Ltd",
             "agentOwnRef": "AGENT003"
           },
           {
-            "utr": "8754000068",
+            "utr": "1543423743",
             "companyRegNo": "45678901",
             "companyName": "Green Energy Ltd",
             "agentOwnRef": null
           },
           {
-            "utr": "1221702595",
+            "utr": "8754000130",
             "companyRegNo": null,
             "companyName": "Bright Future Consulting",
             "agentOwnRef": null
           },
           {
-            "utr": "3818618039",
+            "utr": "8754000133",
             "companyRegNo": "67890123",
             "companyName": "Prime Construction Ltd",
             "agentOwnRef": "AGENT006"
           },
           {
-            "utr": "6212121621",
+            "utr": "9369369363",
             "companyRegNo": "78901234",
             "companyName": "Digital Innovations Ltd",
             "agentOwnRef": "AGENT007"
           },
           {
-            "utr": "6212811176",
+            "utr": "8754000023",
             "companyRegNo": null,
             "companyName": "Sunrise Retail Ltd",
             "agentOwnRef": "AGENT008"
@@ -91,7 +91,7 @@ class ClientListConnector @Inject() (
             "agentOwnRef": null
           },
           {
-            "utr": "6216216213",
+            "utr": "6212811176",
             "companyRegNo": "01234567",
             "companyName": "Northstar Logistics Ltd",
             "agentOwnRef": "AGENT010"

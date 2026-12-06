@@ -23,10 +23,10 @@ import models.agentValidation.HasClient
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.UtrQuery
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.UtrQuery
 import repositories.SessionRepository
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientReferenceDeletedConfirmationView
