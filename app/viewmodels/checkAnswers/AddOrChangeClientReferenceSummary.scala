@@ -24,7 +24,7 @@ import viewmodels.implicits.*
 
 object AddOrChangeClientReferenceSummary {
 
-  def row(answerText: String)(implicit messages: Messages): SummaryListRow =
+  def row(answerText: String)(implicit messages: Messages): SummaryListRow = {
     // TODO update so value is pulled from session once in place
     val value = ValueViewModel(
       HtmlContent(answerText)
@@ -40,5 +40,5 @@ object AddOrChangeClientReferenceSummary {
         )
       )
     )
-
+  }
 }
