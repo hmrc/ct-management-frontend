@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import controllers.actions.*
 import models.manageClient.ClientList
@@ -29,8 +29,7 @@ import javax.inject.Inject
 
 class ConfirmClientReferenceController @Inject() (
   override val messagesApi: MessagesApi,
-  identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
+  ctActions: CTActions,
   val controllerComponents: MessagesControllerComponents,
   view: ConfirmClientReferenceView
 ) extends FrontendBaseController
@@ -44,7 +43,7 @@ class ConfirmClientReferenceController @Inject() (
     agentOwnRef = Some("agent own ref for client")
   )
 
-  def onPageLoad(updatedRef: String): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
+  def onPageLoad(updatedRef: String): Action[AnyContent] = ctActions.authorised { implicit request =>
 
     // TODO update row value to come from session repository once implemented instead of path params
     val list = SummaryListViewModel(
@@ -54,10 +53,10 @@ class ConfirmClientReferenceController @Inject() (
     Ok(view(list))
   }
 
-  def onSubmit(): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
+  def onSubmit(): Action[AnyContent] = ctActions.authorised { implicit request =>
     // TODO add logic to update BE/DB with new REF when user selects confirm
 
     // TODO will not need to pass client name through path params once session is in place
-    Redirect(controllers.clients.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName))
+    Redirect(controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName))
   }
 }

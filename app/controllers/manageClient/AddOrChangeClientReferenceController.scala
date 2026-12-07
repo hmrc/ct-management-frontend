@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import controllers.actions.*
 import forms.AddOrChangeClientReferenceFormProvider
@@ -30,8 +30,7 @@ import scala.concurrent.Future
 
 class AddOrChangeClientReferenceController @Inject() (
   override val messagesApi: MessagesApi,
-  identify: IdentifierAction,
-  agentGuard: AgentOnlyAction,
+  ctActions: CTActions,
   formProvider: AddOrChangeClientReferenceFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: AddOrChangeClientReferenceView
@@ -48,7 +47,7 @@ class AddOrChangeClientReferenceController @Inject() (
     agentOwnRef = Some("agent own ref for client")
   )
 
-  def onPageLoad(): Action[AnyContent] = (identify andThen agentGuard) { implicit request =>
+  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
     // TODO use prepared form once session repository is in place to pass to the view
 //      val preparedForm = request.userAnswers.get(AddOrChangeClientReferencePage) match {
 //        case None => form
@@ -58,7 +57,7 @@ class AddOrChangeClientReferenceController @Inject() (
     Ok(view(formProvider.apply()))
   }
 
-  def onSubmit(): Action[AnyContent] = (identify andThen agentGuard).async { implicit request =>
+  def onSubmit(): Action[AnyContent] = ctActions.authorised.async { implicit request =>
 
     implicit val messages: Messages = messagesApi.preferred(request)
     form
@@ -77,7 +76,8 @@ class AddOrChangeClientReferenceController @Inject() (
 //              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
 //              _ <- sessionRepository.set(updatedAnswers)
 //            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
-            Future.successful(Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value)))
+            Future
+              .successful(Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value)))
           }
       )
   }

@@ -36,7 +36,7 @@ object AddOrChangeClientReferenceSummary {
       actions = Seq(
         ActionItemViewModel(
           "site.edit",
-          controllers.clients.routes.AddOrChangeClientReferenceController.onPageLoad().url
+          controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url
         )
       )
     )
