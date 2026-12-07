@@ -24,6 +24,7 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import play.api.http.Status.*
 import uk.gov.hmrc.http.HeaderCarrier
+import utils.ApplicationWithWiremock
 
 class HasClientConnectorISpec
     extends AnyWordSpec
