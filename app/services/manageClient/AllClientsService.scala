@@ -30,7 +30,7 @@ class AllClientsService @Inject() (
 ) extends Logging {
 
   def getAllClients(implicit hc: HeaderCarrier): Future[AllClients] = {
-    logger.info("")
+    logger.info("Getting the clientlist for agent")
     connector.getAllClients()
   }
 }

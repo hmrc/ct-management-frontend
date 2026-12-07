@@ -33,15 +33,12 @@ class ClientReferenceUpdatedController @Inject() (
     with I18nSupport {
   def onPageLoad(clientId: String): Action[AnyContent] =
     ctActions.authorised { implicit request =>
-      if (request.irAgentReference.isEmpty) {
-        Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-      } else {
-        Ok(view(clientId.trim))
-        // TODO the clientRef needs to be taken from session last deleted client reference deletedClientReference.agentOwnRef
-        /*request.userAnswers.get(AmendedClientReferencePage) match {
+      Ok(view(clientId.trim))
+      // TODO the clientRef needs to be taken from session last deleted client reference deletedClientReference.agentOwnRef
+      /*request.userAnswers.get(AmendedClientReferencePage) match {
        case Some(amendedClientReference) => Ok(view(deletedClientReference.agentOwnRef.trim))
        case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
         }*/
-      }
+
     }
 }

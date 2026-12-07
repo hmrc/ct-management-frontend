@@ -34,15 +34,12 @@ class ClientDeleteConfirmationController @Inject() (
   // TODO the clientId needs to be taken from session last deleted client
   def onPageLoad(clientId: String): Action[AnyContent] =
     ctActions.authorised { implicit request =>
-      if (request.irAgentReference.isEmpty) {
-        Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-      } else {
-        Ok(view(clientId.trim))
-        // TODO the clientRef needs to be taken from session last deleted client reference deletedClient.id
-        /* request.userAnswers.get(DeletedClientListPage) match {
+      Ok(view(clientId.trim))
+      // TODO the clientRef needs to be taken from session last deleted client reference deletedClient.id
+      /* request.userAnswers.get(DeletedClientListPage) match {
         case Some(deletedClient) => Ok(view(deletedClient.id.trim))
         case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }*/
-      }
+
     }
 }

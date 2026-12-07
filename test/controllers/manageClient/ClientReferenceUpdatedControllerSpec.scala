@@ -124,14 +124,5 @@ class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "when the user is not an agent" - {
-
-      "must redirect to UnauthorisedController" in {
-        val result = controllerFor(isAgent = false).onPageLoad("ACY-001")(FakeRequest())
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual unauthorisedUrl
-      }
-    }
   }
 }

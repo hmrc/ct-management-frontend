@@ -36,7 +36,7 @@ class HasClientService @Inject() (
     )
     utr match {
       // case Some(value) => connector.hasClient(value)
-      // todo when local testing is completed enable above and delete below lines
+      // todo when local testing is completed rollback to the org version form git
       case Some(value) => Future.successful(HasClient(true))
       case None        =>
         Future.failed(new IllegalArgumentException(s"Invalid format provided for utr:$utr"))
