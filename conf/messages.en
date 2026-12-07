@@ -10,6 +10,8 @@ site.start = Start now
 site.startAgain = Start again
 site.signIn = Sign in
 site.govuk = GOV.UK
+site.confirm = Confirm
+site.edit = Edit
 
 date.day = Day
 date.month = Month
@@ -55,7 +57,10 @@ breadcrumbs.ViewClients=View clients
 breadcrumbs.clientsName=Clients name
 breadcrumbs.manageClient=Manage your client reference
 
-
+agent.clientListSearch.utr = UTR
+agent.clientListSearch.clientName = Client Name
+agent.clientListSearch.companyRegNo = Company Registration Number
+agent.clientListSearch.clientReference = Your client reference
 
 clientDeleted.title=Client deleted – View Corporation Tax – GOV.UK
 clientDeleted.heading=Client deleted
@@ -86,3 +91,16 @@ allClients.companyName=Company name
 allClients.utr=UTR
 allClients.companyRegNo=Company registration number
 allClients.agentOwnRef=Your client reference
+confirmClientReference.title = Confirm client reference
+confirmClientReference.heading = Confirm client reference
+confirmClientReference.clientRef = Client reference
+
+
+addOrChangeClientReference.title = What is your client reference?
+addOrChangeClientReference.heading = What is your client reference?
+addOrChangeClientReference.hint = It must be 20 characters or less and cannot be the same as the client’s Unique Taxpayer Reference (UTR).
+addOrChangeClientReference.error.required = TODO get required error message content
+addOrChangeClientReference.error.length = TODO get char length error message content
+addOrChangeClientReference.error.utrMatch = TODO get error message content for when new ref matches UTR
+addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
+addOrChangeClientReference.checkYourAnswersLabel = Client reference
