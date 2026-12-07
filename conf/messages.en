@@ -10,6 +10,8 @@ site.start = Start now
 site.startAgain = Start again
 site.signIn = Sign in
 site.govuk = GOV.UK
+site.confirm = Confirm
+site.edit = Edit
 
 date.day = Day
 date.month = Month
@@ -80,3 +82,17 @@ clientRefUpdated.panel.body=You have updated the client reference for {0}.
 clientRefUpdated.whatHappensNext=What happens next
 clientRefUpdated.delay=It may take up to 1 day for the change to appear.
 clientRefUpdated.backToClients=Back to Clients
+
+confirmClientReference.title = Manage your client reference
+confirmClientReference.heading = Confirm client reference
+confirmClientReference.clientRef = Client reference
+
+
+addOrChangeClientReference.title = Manage your client reference
+addOrChangeClientReference.heading = What is your client reference?
+addOrChangeClientReference.hint = It must be 20 characters or less and cannot be the same as the client’s Unique Taxpayer Reference (UTR).
+addOrChangeClientReference.error.required = TODO get required error message content
+addOrChangeClientReference.error.length = TODO get char lendth error message content
+addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
+addOrChangeClientReference.error.utrMatch = TODO get error message content for when new ref matches UTR
+addOrChangeClientReference.checkYourAnswersLabel = Client reference

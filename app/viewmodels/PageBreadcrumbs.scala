@@ -42,6 +42,7 @@ object PageBreadcrumbs {
         BreadcrumbsItem(content = Text(messages("breadcrumbs.manageClient")), href = Some("/clients/manageClient"))
       )
     )
+
   def clientRefUpdated(implicit messages: Messages): Breadcrumbs =
     // TODO: Add hrefs
     Breadcrumbs(
