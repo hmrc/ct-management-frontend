@@ -49,6 +49,12 @@ class ClientListConnector @Inject() (
             "agentOwnRef": "AGENT002"
           },
           {
+            "utr": "1111444444",
+            "companyRegNo": "23456733",
+            "companyName": "goowill Solutions Ltd",
+            "agentOwnRef": "AGENT078"
+          },
+          {
             "utr": "8754000038",
             "companyRegNo": null,
             "companyName": "Global Trading Ltd",
