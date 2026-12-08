@@ -32,7 +32,7 @@
 
 
 @layout(pageTitle = titleNoForm(messages("confirmClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)) {
-    @formHelper(action = controllers.clients.routes.ConfirmClientReferenceController.onSubmit()) {
+    @formHelper(action = controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit()) {
         @h1(messages("confirmClientReference.heading"))
 
         @govukSummaryList(list)

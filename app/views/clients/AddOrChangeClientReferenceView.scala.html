@@ -31,7 +31,7 @@
 
 @layout(pageTitle = title(form, messages("addOrChangeClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)) {
 
-    @formHelper(action = controllers.clients.routes.AddOrChangeClientReferenceController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = controllers.manageClient.routes.AddOrChangeClientReferenceController.onSubmit(), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))

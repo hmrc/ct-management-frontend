@@ -18,20 +18,20 @@ package controllers.actions
 
 import com.google.inject.Inject
 import config.FrontendAppConfig
-import controllers.actions.AuthenticatedIdentifierAction.{
-  activatedState, agentEnrolment, agentKey, agentKeyValueRegex, orgEnrolment, orgKey, orgKeyValueRegex
-}
 import controllers.routes
+import models.agentValidation.ClientListDownloadStatusTransformed
+import models.agentValidation.ClientListDownloadStatusTransformed.Succeeded
 import models.requests.IdentifierRequest
 import play.api.Logging
 import play.api.mvc.*
-import play.api.mvc.Results.*
+import play.api.mvc.Results.Redirect
+import services.agentValidation.ClientListDownloadStatusService
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.AffinityGroup.{Agent, Individual, Organisation}
 import uk.gov.hmrc.auth.core.AuthProvider.GovernmentGateway
 import uk.gov.hmrc.auth.core.authorise.Predicate
+import uk.gov.hmrc.auth.core.retrieve.*
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
-import uk.gov.hmrc.auth.core.retrieve.~
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 
@@ -43,12 +43,18 @@ trait IdentifierAction
 
 class AuthenticatedIdentifierAction @Inject() (
   override val authConnector: AuthConnector,
+  clientListDownloadStatusService: ClientListDownloadStatusService,
   config: FrontendAppConfig,
   val parser: BodyParsers.Default
 )(implicit val executionContext: ExecutionContext)
     extends IdentifierAction
     with AuthorisedFunctions
     with Logging {
+
+  import controllers.actions.AuthenticatedIdentifierAction.*
+
+  /** Which download statuses may continue to the requested page. Anything else is sent home. */
+  protected def proceedFor(status: ClientListDownloadStatusTransformed): Boolean = status == Succeeded
 
   override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] = {
 
@@ -71,7 +77,7 @@ class AuthenticatedIdentifierAction @Inject() (
         case Some(internalId) ~ Enrolments(enrolments) ~ Some(Agent) ~ Some(User)
             if enrolments.exists(_.key == agentEnrolment) =>
           logger.info(s"Authorisation requested as Agent")
-          validateAgent(enrolments)(request, internalId, block)
+          validateAgent(enrolments)(request, internalId, block)(hc)
 
         case Some(_) ~ _ ~ Some(Organisation | Agent) ~ Some(Assistant) =>
           logger.error(s"Unauthorised: Assistant login attempt")
@@ -106,35 +112,54 @@ class AuthenticatedIdentifierAction @Inject() (
       if identifier.value.matches(orgKeyValueRegex)
     } yield identifier.value
     validUTR match {
-      case Some(utr) =>
+      case Some(_) =>
         logger.info("Authenticated successful: Logged in as organisation")
-        block(IdentifierRequest(request, internalId, validUTR))
-      case None      =>
+        block(IdentifierRequest(request, internalId, validUTR, None))
+      case None    =>
         logger.info("Authentication failed: Attempted login as organisation")
         Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
     }
   }
 
-  // TODO Add Business function F2 - Agent Service Guard
   private def validateAgent[A](
     enrolment: Set[Enrolment]
-  )(request: Request[A], internalId: String, block: IdentifierRequest[A] => Future[Result]) = {
+  )(request: Request[A], internalId: String, block: IdentifierRequest[A] => Future[Result])(implicit
+    hc: HeaderCarrier
+  ) = {
     val validIRAgentReference: Option[String] = for {
       enrolmentValue <- enrolment.find(e => e.key.equals(agentEnrolment) && e.state.equalsIgnoreCase(activatedState))
       identifier     <- enrolmentValue.identifiers.find(_.key.equals(agentKey))
       if identifier.value.matches(agentKeyValueRegex)
     } yield identifier.value
-
     validIRAgentReference match {
-      case Some(agentReference) =>
-        logger.info("Authentication successful: Authorised as an agent")
-        block(IdentifierRequest(request, internalId, validIRAgentReference))
-      case None                 =>
+      case Some(_) =>
+        clientListDownloadStatusService.getClientListDownloadStatus
+          .flatMap { status =>
+            if (proceedFor(status)) {
+
+              logger.info(s"Client list download $status: Authenticated successful")
+              block(
+                IdentifierRequest(
+                  request.addAttr(ClientListDownloadStatusTransformed.RequestKey, status),
+                  internalId,
+                  None,
+                  validIRAgentReference
+                )
+              )
+            } else {
+              logger.info(s"Client list download $status: redirecting home")
+              Future.successful(Redirect(routes.IndexController.onPageLoad()))
+            }
+          }
+          .recover { case e =>
+            logger.error(s"Error response from upstream: error:$e")
+            Redirect(routes.JourneyRecoveryController.onPageLoad())
+          }
+      case None    =>
         logger.info("Authentication failed: Attempted login as an agent")
         Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
     }
   }
-
 }
 
 object AuthenticatedIdentifierAction {
@@ -145,7 +170,20 @@ object AuthenticatedIdentifierAction {
   private val orgKey: String         = "UTR"
   private val agentKeyValueRegex     = "^[A-Za-z0-9]{6}$"
   private val orgKeyValueRegex       = "^[0-9]{10}$"
+}
 
+/** Same authentication and the same single status call, but every status is let through with the status on the request
+  * attributes. Only for the home page, which picks the view from it.
+  */
+class HomeIdentifierAction @Inject() (
+  authConnector: AuthConnector,
+  clientListDownloadStatusService: ClientListDownloadStatusService,
+  config: FrontendAppConfig,
+  parser: BodyParsers.Default
+)(implicit executionContext: ExecutionContext)
+    extends AuthenticatedIdentifierAction(authConnector, clientListDownloadStatusService, config, parser) {
+
+  override protected def proceedFor(status: ClientListDownloadStatusTransformed): Boolean = true
 }
 
 class SessionIdentifierAction @Inject() (

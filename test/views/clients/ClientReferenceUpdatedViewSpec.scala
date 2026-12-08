@@ -22,7 +22,7 @@ import org.jsoup.nodes.Document
 import play.api.Application
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
-import views.html.clients.ClientReferenceUpdatedView
+import views.html.manageClient.ClientReferenceUpdatedView
 
 class ClientReferenceUpdatedViewSpec extends SpecBase {
 
