@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.mamageClient
+package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction

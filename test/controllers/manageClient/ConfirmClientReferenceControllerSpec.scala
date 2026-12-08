@@ -18,22 +18,19 @@ package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
+import models.UserAnswers
+import models.agentValidation.HasClient
+import models.manageClient.ClientList
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import queries.UtrQuery
+import services.agentValidation.HasClientService
 
 import scala.concurrent.Future
-import models.manageClient.ClientList
-
-import models.UserAnswers
-import models.agentValidation.HasClient
-
-import queries.UtrQuery
-
-import services.agentValidation.HasClientService
 class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private val updatedRef = "newRef"
