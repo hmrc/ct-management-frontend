@@ -34,13 +34,10 @@ class ViewClientController @Inject() (
     with I18nSupport {
 
   def onPageLoad(): Action[AnyContent] = ctActions.agentClient { implicit request =>
-    if (request.irAgentReference.isEmpty) {
-      Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-    } else {
-      request.userAnswers.get(AgentSelectedClientPage) match {
-        case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
-        case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+    request.userAnswers.get(AgentSelectedClientPage) match {
+      case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
+      case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+
     }
   }
 }
