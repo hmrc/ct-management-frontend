@@ -24,9 +24,8 @@ class AgentSelectedClientPageSpec extends SpecBase {
 
   "AgentSelectedClientPage" - {
 
-    "must have the expected path and name" in {
-      AgentSelectedClientPage.toString mustBe "agentSelectedClient"
-      AgentSelectedClientPage.path.toString mustBe "/agentSelectedClient"
+    "must have the expected path" in {
+      AgentSelectedClientPage.path.toString mustBe "/AgentSelectedClient"
     }
 
     "must be stored in and read back from user answers" in {

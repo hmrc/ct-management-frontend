@@ -24,12 +24,12 @@ import models.agentValidation.ClientListDownloadStatusTransformed
 import models.agentValidation.ClientListDownloadStatusTransformed.{Failed, InProgress, InitiateDownload, Succeeded}
 import models.manageClient.{AllClients, ClientList}
 import models.requests.IdentifierRequest
-import queries.UtrQuery
-import org.mockito.ArgumentCaptor
+import models.session.{AgentActor, JourneyAnswers, OrganisationActor, SessionActor}
+import play.api.libs.json.Json
+import java.time.Instant
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.AllClientsPage
 import play.api.i18n.Messages
 import play.api.mvc.*
 import play.api.test.FakeRequest
@@ -111,23 +111,35 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
       downloadFailedView
     )
 
-  private def savedAnswers(repo: SessionRepository): UserAnswers = {
-    val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
-    verify(repo).set(captor.capture())
-    captor.getValue
-  }
-
   private def mocks(existing: Option[UserAnswers] = None) = {
     val repo    = mock[SessionRepository]
     val service = mock[AllClientsService]
-    when(repo.get(any[String]())).thenReturn(Future.successful(existing))
-    when(repo.set(any[UserAnswers]())).thenReturn(Future.successful(true))
+    when(repo.ensureSession(any[String](), any[SessionActor]()))
+      .thenReturn(Future.successful(existing.getOrElse(UserAnswers(userId))))
+    when(repo.setClients(userId, clients.clientList)).thenReturn(Future.successful(true))
+    when(repo.setClients(userId, emptyClients.clientList)).thenReturn(Future.successful(true))
     (repo, service)
   }
 
   private val request = FakeRequest(GET, "/")
 
   "IndexController" - {
+
+    "must redirect an unknown journey to home without a journey ID" in {
+      val (repo, service) = mocks()
+      when(repo.getJourney(userId, "missing")).thenReturn(Future.successful(None))
+      val result          = controllerFor(None, repo, service).onPageLoad(Some("missing"))(request)
+      redirectLocation(result).value mustEqual routes.IndexController.onPageLoad(None).url
+      verifyNoInteractions(service)
+    }
+
+    "must accept an existing journey" in {
+      val (repo, service) = mocks()
+      when(repo.getJourney(userId, "tab-1"))
+        .thenReturn(Future.successful(Some(JourneyAnswers(Json.obj(), Instant.now))))
+      status(controllerFor(None, repo, service).onPageLoad(Some("tab-1"))(request)) mustEqual OK
+      verify(repo).ensureSession(userId, OrganisationActor(Some("1234567890")))
+    }
 
     "for an organisation" - {
 
@@ -136,15 +148,13 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
         "must create an empty session, not call the client service, and show the org home" in {
           val (repo, service) = mocks()
 
-          val result = controllerFor(None, repo, service).onPageLoad()(request)
+          val result = controllerFor(None, repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual orgView()(request, msgs).toString
           verifyNoInteractions(service)
 
-          val saved = savedAnswers(repo)
-          saved.id mustEqual userId
-          saved.get(AllClientsPage) mustBe None
+          verify(repo).ensureSession(userId, OrganisationActor(Some("1234567890")))
         }
       }
 
@@ -153,7 +163,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
         "must not overwrite it, and show the org home" in {
           val (repo, service) = mocks(Some(UserAnswers(userId)))
 
-          val result = controllerFor(None, repo, service).onPageLoad()(request)
+          val result = controllerFor(None, repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual orgView()(request, msgs).toString
@@ -171,21 +181,20 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           val (repo, service) = mocks()
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
 
-          val saved = savedAnswers(repo)
-          saved.id mustEqual userId
-          saved.get(AllClientsPage) mustEqual Some(clients)
+          verify(repo).ensureSession(userId, AgentActor(Some("ABC123")))
+          verify(repo).setClients(userId, clients.clientList)
         }
 
         "must show the agent home without clients when the client list is empty" in {
           val (repo, service) = mocks()
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
@@ -196,12 +205,12 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           when(service.getAllClients(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          // documents current behaviour: an empty session is still saved
-          savedAnswers(repo).get(AllClientsPage) mustBe None
+          // A failed refresh must not write a client list.
+          verify(repo, never()).setClients(userId, clients.clientList)
         }
       }
 
@@ -209,66 +218,63 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
         "must call the client service, replace the stored clients, and show the agent home with clients" in {
           val oldClients      = AllClients(1, List(ClientList("1111111111", None, "Old Ltd", None)), List("O"))
-          val existing        = UserAnswers(userId).set(AllClientsPage, oldClients).get
+          val existing        = UserAnswers(userId, clientLists = oldClients.clientList)
           val (repo, service) = mocks(Some(existing))
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
           verify(service).getAllClients(any[HeaderCarrier]())
-          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
+          verify(repo).setClients(userId, clients.clientList)
         }
 
         "must store the clients when the session exists but has none stored" in {
           val (repo, service) = mocks(Some(UserAnswers(userId)))
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
+          verify(repo).setClients(userId, clients.clientList)
         }
 
         "must replace stored clients with an empty list and show the agent home without clients" in {
-          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+          val existing        = UserAnswers(userId, clientLists = clients.clientList)
           val (repo, service) = mocks(Some(existing))
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          savedAnswers(repo).get(AllClientsPage) mustEqual Some(emptyClients)
+          verify(repo).setClients(userId, emptyClients.clientList)
         }
 
-        "must keep other session answers when refreshing the clients" in {
-          val existing        = UserAnswers(userId)
-            .set(AllClientsPage, emptyClients)
-            .flatMap(_.set(UtrQuery, "1234567890"))
-            .get
+        "must refresh clients without replacing the session document" in {
+          val existing        =
+            UserAnswers(userId, journeys = Map("tab-1" -> JourneyAnswers(Json.obj("answer" -> "value"), Instant.now)))
           val (repo, service) = mocks(Some(existing))
           when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
-          val saved = savedAnswers(repo)
-          saved.get(AllClientsPage) mustEqual Some(clients)
-          saved.get(UtrQuery) mustEqual Some("1234567890")
+          verify(repo).setClients(userId, clients.clientList)
+          verify(repo, never()).set(any[UserAnswers]())
         }
 
         "must keep the previously stored clients and still load the page when the refresh fails" in {
-          val existing        = UserAnswers(userId).set(AllClientsPage, clients).get
+          val existing        = UserAnswers(userId, clientLists = clients.clientList)
           val (repo, service) = mocks(Some(existing))
           when(service.getAllClients(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          savedAnswers(repo).get(AllClientsPage) mustEqual Some(clients)
+          verify(repo, never()).setClients(userId, clients.clientList)
         }
 
         "must show no clients when the refresh fails and none were stored" in {
@@ -276,11 +282,11 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           when(service.getAllClients(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
-          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad()(request)
+          val result = controllerFor(Some(Succeeded), repo, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          savedAnswers(repo).get(AllClientsPage) mustBe None
+          verify(repo, never()).setClients(userId, clients.clientList)
         }
       }
     }
@@ -290,7 +296,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
       "must show the in-progress page, and touch neither the session nor the client service, when in progress" in {
         val (repo, service) = mocks()
 
-        val result = controllerFor(Some(InProgress), repo, service).onPageLoad()(request)
+        val result = controllerFor(Some(InProgress), repo, service).onPageLoad(None)(request)
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual downloadInProgressView()(request, msgs).toString
@@ -301,7 +307,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
       "must show the in-progress page when the download must be initiated" in {
         val (repo, service) = mocks()
 
-        val result = controllerFor(Some(InitiateDownload), repo, service).onPageLoad()(request)
+        val result = controllerFor(Some(InitiateDownload), repo, service).onPageLoad(None)(request)
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual downloadInProgressView()(request, msgs).toString
@@ -312,7 +318,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
       "must show the failed page when the download failed" in {
         val (repo, service) = mocks()
 
-        val result = controllerFor(Some(Failed), repo, service).onPageLoad()(request)
+        val result = controllerFor(Some(Failed), repo, service).onPageLoad(None)(request)
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual downloadFailedView()(request, msgs).toString
