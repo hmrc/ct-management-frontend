@@ -14,13 +14,9 @@
  * limitations under the License.
  */
 
-package pages
+package pages.session
 
-import play.api.libs.json.JsPath
+import pages.Page
+import queries.*
 
-case object AddOrChangeClientReferencePage extends QuestionPage[String] {
-
-  override def path: JsPath = JsPath \ toString
-
-  override def toString: String = "addOrChangeClientReference"
-}
+trait JourneyQuestionPage[A] extends Page with Gettable[A] with Settable[A] with JourneyQuery[A]

@@ -33,11 +33,20 @@ class ViewClientController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(): Action[AnyContent] = ctActions.agentClient { implicit request =>
-    request.userAnswers.get(AgentSelectedClientPage) match {
-      case Some(agentSelectedClient) => Ok(view(agentSelectedClient))
-      case None                      => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] =
+    ctActions.agentSession { implicit request =>
+      val selectedClient = journeyId.flatMap { id =>
+        request.userAnswers
+          .journeyAnswers(id)
+          .flatMap(_.get(AgentSelectedClientPage))
+      }
 
+      selectedClient match {
+        case Some(client) =>
+          Ok(view(client))
+
+        case None =>
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
     }
-  }
 }
