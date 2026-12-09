@@ -113,10 +113,6 @@ class SessionRepository @Inject() (
       .toFuture()
       .map(_ => true)
 
-  // ---------------------------------------------------------------------------
-  // Session (targeted updates, so one tab never overwrites another tab's journeys)
-  // ---------------------------------------------------------------------------
-
   /** Creates the session if it does not exist (empty data and journeys), always refreshes actor and lastUpdated, and
     * returns the session. Existing journeys and clientLists are left untouched.
     */
@@ -168,9 +164,6 @@ class SessionRepository @Inject() (
       .map(_.getMatchedCount > 0)
   }
 
-  // ---------------------------------------------------------------------------
-  // Clients
-  // ---------------------------------------------------------------------------
 
   def addClients(id: String, clientLists: Seq[ClientList])(implicit writes: Writes[ClientList]): Future[Boolean] = {
 
@@ -188,9 +181,6 @@ class SessionRepository @Inject() (
       .map(_.getMatchedCount > 0)
   }
 
-  // ---------------------------------------------------------------------------
-  // Journeys
-  // ---------------------------------------------------------------------------
 
   /** Creates a journey with a generated random id and returns that id (None if the session does not exist).
     * initialSections e.g. Json.obj("AgentSelectedClient" -> Json.toJson(clientList)).
