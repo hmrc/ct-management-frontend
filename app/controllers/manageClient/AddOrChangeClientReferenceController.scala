@@ -23,7 +23,7 @@ import play.api.data.Form
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import views.html.clients.AddOrChangeClientReferenceView
+import views.html.manageClient.AddOrChangeClientReferenceView
 
 import javax.inject.Inject
 import scala.concurrent.Future
@@ -69,7 +69,9 @@ class AddOrChangeClientReferenceController @Inject() (
 //              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
 //              _ <- sessionRepository.set(updatedAnswers)
 //            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
-          Future.successful(Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value)))
+          Future.successful(
+            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value))
+          )
       )
   }
 }
