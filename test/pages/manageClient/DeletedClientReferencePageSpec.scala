@@ -17,7 +17,7 @@
 package pages.manageClient
 
 import base.SpecBase
-import models.UserAnswers
+import models.session.JourneyAnswers
 import models.manageClient.ClientList
 
 class DeletedClientReferencePageSpec extends SpecBase {
@@ -32,13 +32,13 @@ class DeletedClientReferencePageSpec extends SpecBase {
     }
 
     "must be stored in and read back from user answers" in {
-      val answers = UserAnswers("id").set(DeletedClientReferencePage, client).success.value
+      val answers = JourneyAnswers().set(DeletedClientReferencePage, client).success.value
 
       answers.get(DeletedClientReferencePage) mustBe Some(client)
     }
 
     "must return None when nothing has been stored" in {
-      UserAnswers("id").get(DeletedClientReferencePage) mustBe None
+      JourneyAnswers().get(DeletedClientReferencePage) mustBe None
     }
   }
 }

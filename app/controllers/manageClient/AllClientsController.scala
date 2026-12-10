@@ -19,10 +19,10 @@ package controllers.manageClient
 
 import controllers.Execution.trampoline
 import controllers.actions.*
-import pages.manageClient.{AgentSelectedClientPage, AllClientsPage}
+import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.I18nSupport
+import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import queries.UtrQuery
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.manageClient.AllClientsView
@@ -38,47 +38,48 @@ class AllClientsController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  def onPageLoad(): Action[AnyContent] = ctActions.agentSession { implicit request =>
-    request.userAnswers.get(AllClientsPage) match {
-      case Some(allClients) => Ok(view(allClients.clientList))
-      case None             => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-
-    }
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] =
+    ctActions.agentSession { implicit request =>
+      Ok(view(journeyId, request.userAnswers.clientLists.toList))
   }
-
-  def selectClient(utr: String): Action[AnyContent] =
+  def selectClient(
+    journeyId: Option[String],
+    utr: String
+  ): Action[AnyContent] =
     ctActions.agentSession.async { implicit request =>
-      if (request.irAgentReference.isEmpty) {
-        Future.successful(
-          Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-        )
-      } else {
-        request.userAnswers.get(AllClientsPage) match {
-          case Some(allClients) =>
-            allClients.clientList.find(_.utr == utr) match {
-              case Some(client) =>
-                val updatedAnswers = for {
-                  answersWithClient <- request.userAnswers.set(AgentSelectedClientPage, client)
-                  answersWithUtr    <- answersWithClient.set(UtrQuery, utr)
-                } yield answersWithUtr
+      request.userAnswers.clientLists.find(_.utr == utr) match {
+        case Some(client) =>
+          val journey = journeyId match {
+            case None =>
+              sessionRepository.addJourney(
+                request.userAnswers.id,
+                Json.obj("AgentSelectedClient" -> Json.toJson(client))
+              )
 
-                Future.fromTry(updatedAnswers).flatMap { answers =>
-                  sessionRepository.set(answers).map { _ =>
-                    Redirect(controllers.manageClient.routes.ViewClientController.onPageLoad())
-                  }
-                }
-
-              case None =>
-                Future.successful(
-                  Redirect(controllers.routes.UnauthorisedController.onPageLoad())
+            case Some(id) =>
+              sessionRepository
+                .setJourneyAnswer(
+                  request.userAnswers.id,
+                  id,
+                  AgentSelectedClientPage,
+                  client
                 )
-            }
+                .map(_.map(_ => id))
+          }
 
-          case None =>
-            Future.successful(
+          journey.map {
+            case Some(id) =>
+              Redirect(routes.ViewClientController.onPageLoad(Some(id)))
+
+            case None =>
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          }
+
+        case None =>
+          Future.successful(
+            Redirect(controllers.routes.UnauthorisedController.onPageLoad())
             )
         }
       }
-    }
+
 }

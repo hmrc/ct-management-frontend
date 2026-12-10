@@ -49,10 +49,6 @@ class AddOrChangeClientReferenceController @Inject() (
 
   def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
     // TODO use prepared form once session repository is in place to pass to the view
-//      val preparedForm = request.userAnswers.get(AddOrChangeClientReferencePage) match {
-//        case None => form
-//        case Some(value) => form.fill(value)
-//      }
 
     Ok(view(formProvider.apply()))
   }
@@ -72,12 +68,15 @@ class AddOrChangeClientReferenceController @Inject() (
           } else {
 
             // TODO use commented code to update session with value once in place
-//            for {
-//              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
-//              _ <- sessionRepository.set(updatedAnswers)
-//            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
             Future
-              .successful(Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value)))
+              .successful(
+                Redirect(
+                  JourneyUrl.withJourney(
+                    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value),
+                    request
+                  )
+                )
+              )
           }
       )
   }

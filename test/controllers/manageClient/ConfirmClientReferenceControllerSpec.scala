@@ -18,7 +18,6 @@ package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
-import models.UserAnswers
 import models.agentValidation.HasClient
 import models.manageClient.ClientList
 import org.mockito.ArgumentMatchers.any
@@ -27,7 +26,6 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.UtrQuery
 import services.agentValidation.HasClientService
 
 import scala.concurrent.Future
@@ -44,7 +42,7 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   )
 
   private val answersWithUtr =
-    UserAnswers("test-user-id").set(UtrQuery, client.utr).success.value
+    sessionWithClient("test-user-id", client.utr)
 
   private def agentApplication = {
     val hasClientService = mock[HasClientService]
@@ -59,10 +57,10 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   }
 
   private lazy val onPageLoadUrl =
-    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url
+    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url + "?journeyId=tab-1"
 
   private lazy val onSubmitUrl =
-    controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit().url
+    controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit().url + "?journeyId=tab-1"
 
   "ConfirmClientReferenceController" - {
 
@@ -97,7 +95,7 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
           redirectLocation(result).value mustEqual
             controllers.manageClient.routes.ClientReferenceUpdatedController
               .onPageLoad(client.companyName)
-              .url
+              .url + "?journeyId=tab-1"
         }
       }
     }

@@ -36,10 +36,6 @@ class ClientReferenceDeleteConfirmationController @Inject() (
     ctActions.authorised { implicit request =>
       Ok(view(clientId.trim))
       // TODO the clientRef needs to be taken from session last deleted client reference deletedClientReference.agentOwnRef
-      /* request.userAnswers.get(DeletedClientReferencePage) match {
-        case Some(deletedClientReference) => Ok(view(deletedClientReference.agentOwnRef.trim))
-        case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }*/
 
     }
 }

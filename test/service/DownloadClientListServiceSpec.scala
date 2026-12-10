@@ -16,7 +16,7 @@
 
 package service
 
-import connector.manageClient.AllClientsConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.{AllClients, ClientList, ClientListDetails, ClientListExport}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
