@@ -26,7 +26,7 @@ import play.api.Application
 import play.api.data.Form
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
-import views.html.clients.AddOrChangeClientReferenceView
+import views.html.manageClient.AddOrChangeClientReferenceView
 
 class AddOrChangeClientReferenceViewSpec extends SpecBase {
 

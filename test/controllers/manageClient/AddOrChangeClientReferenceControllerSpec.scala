@@ -29,18 +29,18 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.UtrQuery
 import services.agentValidation.HasClientService
-import views.html.clients.AddOrChangeClientReferenceView
+import views.html.manageClient.AddOrChangeClientReferenceView
 
 import scala.concurrent.Future
 
 class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private val formProvider = new AddOrChangeClientReferenceFormProvider()
-  private val form         = formProvider()
 
   // must match the hardcoded client.utr in the controller
   private val clientUtr = "123456789"
 
+  private val form           = formProvider(clientUtr)
   private val answersWithUtr =
     UserAnswers("test-user-id").set(UtrQuery, clientUtr).success.value
 
@@ -111,16 +111,13 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
         val application = agentApplication
 
         running(application) {
-          val request      = FakeRequest(POST, onSubmitUrl).withFormUrlEncodedBody("value" -> clientUtr)
-          val expectedForm = form.withError(
-            "fieldName",
-            messages(application)("addOrChangeClientReference.error.utrMatch")
-          )
-          val view         = application.injector.instanceOf[AddOrChangeClientReferenceView]
-          val result       = route(application, request).value
+          val request   = FakeRequest(POST, onSubmitUrl).withFormUrlEncodedBody("value" -> clientUtr)
+          val boundForm = form.bind(Map("value" -> clientUtr))
+          val view      = application.injector.instanceOf[AddOrChangeClientReferenceView]
+          val result    = route(application, request).value
 
           status(result) mustEqual BAD_REQUEST
-          contentAsString(result) mustEqual view(expectedForm)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(boundForm)(request, messages(application)).toString
         }
       }
     }
