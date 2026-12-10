@@ -28,8 +28,8 @@ import java.time.Instant
 import scala.concurrent.Future
 
 class SessionManagementServiceSpec extends SpecBase with MockitoSugar {
-  private val client = ClientList("1234567890", None, "Acme Ltd", None)
-  private val data = Json.obj("AgentSelectedClient" -> Json.toJson(client))
+  private val client  = ClientList("1234567890", None, "Acme Ltd", None)
+  private val data    = Json.obj("AgentSelectedClient" -> Json.toJson(client))
   private val journey = JourneyAnswers(data, Instant.now)
 
   "SessionManagementService" - {
@@ -44,7 +44,7 @@ class SessionManagementServiceSpec extends SpecBase with MockitoSugar {
       new SessionManagementService(repo).addJourney("session", data).futureValue mustBe Some("tab")
     }
     "must delegate journey retrieval and preserve missing results" in {
-      val repo = mock[SessionRepository]
+      val repo    = mock[SessionRepository]
       when(repo.getJourney("session", "tab")).thenReturn(Future.successful(Some(journey)))
       when(repo.getJourney("session", "missing")).thenReturn(Future.successful(None))
       val service = new SessionManagementService(repo)
@@ -52,15 +52,19 @@ class SessionManagementServiceSpec extends SpecBase with MockitoSugar {
       service.getJourney("session", "missing").futureValue mustBe None
     }
     "must delegate section amendments" in {
-      val repo = mock[SessionRepository]
+      val repo    = mock[SessionRepository]
       val section = Json.obj("companyName" -> "Acme Ltd")
-      when(repo.amendJourney("session", "tab", "AgentSelectedClient", section)).thenReturn(Future.successful(Some(journey)))
-      new SessionManagementService(repo).amendJourney("session", "tab", "AgentSelectedClient", section).futureValue mustBe Some(journey)
+      when(repo.amendJourney("session", "tab", "AgentSelectedClient", section))
+        .thenReturn(Future.successful(Some(journey)))
+      new SessionManagementService(repo)
+        .amendJourney("session", "tab", "AgentSelectedClient", section)
+        .futureValue mustBe Some(journey)
     }
     "must delegate reading and writing journey answers" in {
-      val repo = mock[SessionRepository]
+      val repo    = mock[SessionRepository]
       when(repo.getJourneyAnswer("session", "tab", AgentSelectedClientPage)).thenReturn(Future.successful(Some(client)))
-      when(repo.setJourneyAnswer("session", "tab", AgentSelectedClientPage, client)).thenReturn(Future.successful(Some(journey)))
+      when(repo.setJourneyAnswer("session", "tab", AgentSelectedClientPage, client))
+        .thenReturn(Future.successful(Some(journey)))
       val service = new SessionManagementService(repo)
       service.getJourneyAnswer("session", "tab", AgentSelectedClientPage).futureValue mustBe Some(client)
       service.setJourneyAnswer("session", "tab", AgentSelectedClientPage, client).futureValue mustBe Some(journey)

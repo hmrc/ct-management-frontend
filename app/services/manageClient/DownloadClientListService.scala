@@ -16,7 +16,7 @@
 
 package services.manageClient
 
-import connector.manageClient.AllClientsConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.{ClientList, ClientListDetails, ClientListExport}
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier

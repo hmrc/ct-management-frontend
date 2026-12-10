@@ -17,7 +17,7 @@
 package queries
 
 import base.SpecBase
-import models.UserAnswers
+import models.session.JourneyAnswers
 import models.manageClient.ClientList
 import pages.manageClient.{AgentSelectedClientPage, AmendedClientReferencePage, DeletedClientListPage}
 
@@ -33,7 +33,7 @@ class QuerySpec extends SpecBase {
     }
 
     "must preserve the default cleanup behaviour" in {
-      val userAnswers = UserAnswers("id")
+      val userAnswers = JourneyAnswers()
 
       AgentSelectedClientPage.cleanup(None, userAnswers).success.value mustEqual userAnswers
     }

@@ -16,24 +16,108 @@
 
 package models.session
 
+import models.*
 import play.api.libs.json.*
+import queries.{Gettable, Settable}
 import uk.gov.hmrc.mongo.play.json.formats.MongoJavatimeFormats
 
 import java.time.Instant
+import scala.util.{Failure, Success, Try}
 
-/** One tab's journey. The journey id is the key in UserAnswers.journeys, so it is not repeated here. `sections` holds
-  * one entry per page, e.g. AgentSelectedClient and accountingPeriod.
-  */
-case class JourneyAnswers(
-  sections: JsObject,
-  lastUpdated: Instant
-)
+final case class JourneyAnswers(
+  answers: JsObject = Json.obj(),
+  lastUpdated: Instant = Instant.now
+) {
+
+  require(!answers.keys.contains("lastUpdated"), "lastUpdated is reserved journey metadata")
+
+  private def reserved(path: JsPath): Boolean =
+    path.path.headOption.exists {
+      case KeyPathNode("lastUpdated") => true
+      case _                          => false
+    }
+
+  def get[A](page: Gettable[A])(implicit
+    reads: Reads[A]
+  ): Option[A] =
+    Reads
+      .optionNoError(Reads.at(page.path))
+      .reads(answers)
+      .getOrElse(None)
+
+  def set[A](page: Settable[A], value: A)(implicit
+    writes: Writes[A]
+  ): Try[JourneyAnswers] = {
+
+    if (reserved(page.path)) return Failure(new IllegalArgumentException("Reserved journey field"))
+    val updatedAnswers =
+      answers.setObject(page.path, Json.toJson(value)) match {
+        case JsSuccess(jsValue, _) =>
+          Success(jsValue)
+
+        case JsError(errors) =>
+          Failure(JsResultException(errors))
+      }
+
+    updatedAnswers.flatMap { updated =>
+      page.cleanup(
+        Some(value),
+        copy(answers = updated)
+      )
+    }
+  }
+
+  def remove[A](page: Settable[A]): Try[JourneyAnswers] = {
+
+    if (reserved(page.path)) return Failure(new IllegalArgumentException("Reserved journey field"))
+
+    val updatedAnswers =
+      answers.removeObject(page.path) match {
+        case JsSuccess(jsValue, _) =>
+          Success(jsValue)
+
+        case JsError(_) =>
+          Success(answers)
+      }
+
+    updatedAnswers.flatMap { updated =>
+      page.cleanup(
+        None,
+        copy(answers = updated)
+      )
+    }
+  }
+}
 
 object JourneyAnswers {
 
-  implicit val instantFormat: Format[Instant] =
+  private val instantFormat =
     MongoJavatimeFormats.instantFormat
 
+  val reads: Reads[JourneyAnswers] = Reads {
+
+    case obj: JsObject =>
+      (obj \ "lastUpdated")
+        .validate[Instant](instantFormat)
+        .map { lastUpdated =>
+          JourneyAnswers(
+            answers = obj - "lastUpdated",
+            lastUpdated = lastUpdated
+          )
+        }
+
+    case _ =>
+      JsError("Expected a journey JSON object")
+  }
+
+  val writes: OWrites[JourneyAnswers] = OWrites { journey =>
+    (journey.answers - "lastUpdated") ++
+      Json.obj(
+        "lastUpdated" ->
+          Json.toJson(journey.lastUpdated)(instantFormat)
+      )
+  }
+
   implicit val format: OFormat[JourneyAnswers] =
-    Json.format[JourneyAnswers]
+    OFormat(reads, writes)
 }

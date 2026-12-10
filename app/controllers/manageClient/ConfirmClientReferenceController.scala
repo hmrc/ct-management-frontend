@@ -47,7 +47,14 @@ class ConfirmClientReferenceController @Inject() (
 
     // TODO update row value to come from session repository once implemented instead of path params
     val list = SummaryListViewModel(
-      rows = Seq(AddOrChangeClientReferenceSummary.row(updatedRef))
+      rows = Seq(
+        AddOrChangeClientReferenceSummary.row(
+          updatedRef,
+          JourneyUrl
+            .withJourney(controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(), request)
+            .url
+        )
+      )
     )
 
     Ok(view(list))
@@ -57,6 +64,11 @@ class ConfirmClientReferenceController @Inject() (
     // TODO add logic to update BE/DB with new REF when user selects confirm
 
     // TODO will not need to pass client name through path params once session is in place
-    Redirect(controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName))
+    Redirect(
+      JourneyUrl.withJourney(
+        controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName),
+        request
+      )
+    )
   }
 }

@@ -24,7 +24,10 @@ import viewmodels.implicits.*
 
 object AddOrChangeClientReferenceSummary {
 
-  def row(answerText: String)(implicit messages: Messages): SummaryListRow = {
+  def row(
+    answerText: String,
+    editUrl: String = controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url
+  )(implicit messages: Messages): SummaryListRow = {
     // TODO update so value is pulled from session once in place
     val value = ValueViewModel(
       HtmlContent(answerText)
@@ -36,7 +39,7 @@ object AddOrChangeClientReferenceSummary {
       actions = Seq(
         ActionItemViewModel(
           "site.edit",
-          controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url
+          editUrl
         )
       )
     )

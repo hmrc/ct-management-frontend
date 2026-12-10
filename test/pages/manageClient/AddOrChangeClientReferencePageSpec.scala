@@ -25,7 +25,7 @@ class AddOrChangeClientReferencePageSpec extends SpecBase {
       AddOrChangeClientReferencePage.path mustBe (JsPath \ "addOrChangeClientReference")
     }
     "must store and retrieve a reference" in {
-      val answers = emptyUserAnswers.set(AddOrChangeClientReferencePage, "REF-1").success.value
+      val answers = models.session.JourneyAnswers().set(AddOrChangeClientReferencePage, "REF-1").success.value
       answers.get(AddOrChangeClientReferencePage) mustBe Some("REF-1")
     }
   }

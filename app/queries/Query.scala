@@ -16,7 +16,10 @@
 
 package queries
 
+import models.session.JourneyAnswers
 import play.api.libs.json.JsPath
+
+import scala.util.{Success, Try}
 
 sealed trait Query {
   def path: JsPath
@@ -28,9 +31,9 @@ trait Settable[A] extends Query {
 
   def cleanup(
     value: Option[A],
-    userAnswers: models.UserAnswers
-  ): scala.util.Try[models.UserAnswers] =
-    scala.util.Success(userAnswers)
+    journeyAnswers: JourneyAnswers
+  ): Try[JourneyAnswers] =
+    Success(journeyAnswers)
 }
 
 // Journey-specific query marker

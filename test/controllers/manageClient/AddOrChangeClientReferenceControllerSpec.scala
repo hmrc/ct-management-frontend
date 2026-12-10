@@ -19,7 +19,6 @@ package controllers.manageClient
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
 import forms.AddOrChangeClientReferenceFormProvider
-import models.UserAnswers
 import models.agentValidation.HasClient
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
@@ -27,7 +26,6 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.UtrQuery
 import services.agentValidation.HasClientService
 import views.html.clients.AddOrChangeClientReferenceView
 
@@ -42,7 +40,7 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
   private val clientUtr = "123456789"
 
   private val answersWithUtr =
-    UserAnswers("test-user-id").set(UtrQuery, clientUtr).success.value
+    sessionWithClient("test-user-id", clientUtr)
 
   private def agentApplication = {
     val hasClientService = mock[HasClientService]
@@ -57,10 +55,10 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
   }
 
   private lazy val onPageLoadUrl =
-    controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url
+    controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url + "?journeyId=tab-1"
 
   private lazy val onSubmitUrl =
-    controllers.manageClient.routes.AddOrChangeClientReferenceController.onSubmit().url
+    controllers.manageClient.routes.AddOrChangeClientReferenceController.onSubmit().url + "?journeyId=tab-1"
 
   "AddOrChangeClientReferenceController" - {
 
@@ -89,7 +87,9 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad("answer").url
+            controllers.manageClient.routes.ConfirmClientReferenceController
+              .onPageLoad("answer")
+              .url + "?journeyId=tab-1"
         }
       }
 

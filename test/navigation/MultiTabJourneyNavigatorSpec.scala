@@ -27,10 +27,16 @@ class MultiTabJourneyNavigatorSpec extends SpecBase {
 
   "MultiTabJourneyNavigator" - {
     "must retain the journey ID in normal mode" in {
-      navigator.nextJourneyPage(UnknownPage, NormalMode, "tab-1", emptyUserAnswers) mustBe routes.IndexController.onPageLoad(Some("tab-1"))
+      navigator.nextJourneyPage(UnknownPage, NormalMode, "tab-1", emptyUserAnswers) mustBe routes.IndexController
+        .onPageLoad(Some("tab-1"))
     }
     "must retain the journey ID in check mode" in {
-      navigator.nextJourneyPage(UnknownPage, CheckMode, "tab-2", emptyUserAnswers) mustBe routes.CheckYourAnswersController.onPageLoad(Some("tab-2"))
+      navigator.nextJourneyPage(
+        UnknownPage,
+        CheckMode,
+        "tab-2",
+        emptyUserAnswers
+      ) mustBe routes.CheckYourAnswersController.onPageLoad(Some("tab-2"))
     }
   }
 }

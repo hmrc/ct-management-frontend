@@ -23,13 +23,13 @@ class SessionActorSpec extends SpecBase {
   "SessionActor" - {
     "must round trip an agent" in {
       val actor: SessionActor = AgentActor(Some("agent"))
-      val json = Json.obj("type" -> "agent", "agentId" -> "agent")
+      val json                = Json.obj("type" -> "agent", "agentId" -> "agent")
       Json.toJson(actor) mustEqual json
       json.as[SessionActor] mustEqual actor
     }
     "must round trip an organisation" in {
       val actor: SessionActor = OrganisationActor(Some("1234567890"))
-      val json = Json.obj("type" -> "organisation", "utr" -> "1234567890")
+      val json                = Json.obj("type" -> "organisation", "utr" -> "1234567890")
       Json.toJson(actor) mustEqual json
       json.as[SessionActor] mustEqual actor
     }

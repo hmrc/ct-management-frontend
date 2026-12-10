@@ -167,7 +167,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual orgView()(request, msgs).toString
-          verify(repo, never()).set(any[UserAnswers]())
+
           verifyNoInteractions(service)
         }
       }
@@ -261,7 +261,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           verify(repo).setClients(userId, clients.clientList)
-          verify(repo, never()).set(any[UserAnswers]())
+
         }
 
         "must keep the previously stored clients and still load the page when the refresh fails" in {

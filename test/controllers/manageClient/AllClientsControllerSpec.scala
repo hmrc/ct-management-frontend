@@ -118,7 +118,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           .onPageLoad(Some("tab-1"))
           .url
         verify(repo).addJourney(userId, sections)
-        verify(repo, never()).set(any[UserAnswers]())
+
       }
 
       "must update the existing journey without creating another" in {

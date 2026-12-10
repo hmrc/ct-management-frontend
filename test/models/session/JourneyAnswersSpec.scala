@@ -24,7 +24,7 @@ class JourneyAnswersSpec extends SpecBase {
   "JourneyAnswers" - {
     "must serialize sections and timestamp without an embedded journey ID" in {
       val journey = JourneyAnswers(Json.obj("answer" -> "value"), Instant.parse("2026-01-01T00:00:00Z"))
-      val json = Json.toJson(journey).as[JsObject]
+      val json    = Json.toJson(journey).as[JsObject]
       json.keys mustBe Set("sections", "lastUpdated")
       json.as[JourneyAnswers] mustEqual journey
     }
