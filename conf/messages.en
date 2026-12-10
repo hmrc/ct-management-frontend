@@ -54,6 +54,7 @@ unauthorised.heading = You can’t access this service with this account
 breadcrumbs.home = Home
 breadcrumbs.clientList=Clientlist
 breadcrumbs.ViewClients=View clients
+breadcrumbs.ViewClient=View client
 breadcrumbs.clientsName=Clients name
 breadcrumbs.manageClient=Manage your client reference
 

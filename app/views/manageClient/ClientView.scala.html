@@ -16,12 +16,14 @@
 
 @*TODO: just a place holder  to test the gaurds view will have to create new view when the dev work for this is taken*@
 @import models.manageClient.ClientList
+@import config.FrontendAppConfig
 
 @this(
-  layout: templates.Layout
+  layout: templates.Layout,
+   appConfig: FrontendAppConfig
 )
 
-@(client: ClientList)(implicit request: Request[_], messages: Messages)
+@(client: ClientList, journeyId: String)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = messages("client.title")) {
 
@@ -40,7 +42,12 @@
       <tbody class="govuk-table__body">
 
         <tr class="govuk-table__row">
-          <td class="govuk-table__cell">@client.companyName </td>
+          <td class="govuk-table__cell">
+            <a class="govuk-link"
+               href="@controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(journeyId).url">
+              @client.companyName
+            </a>
+          </td>
           <td class="govuk-table__cell">@client.utr</td>
           <td class="govuk-table__cell">@client.companyRegNo.getOrElse("")</td>
           <td class="govuk-table__cell">@client.agentOwnRef.getOrElse("")</td>
@@ -48,4 +55,10 @@
 
       </tbody>
     </table>
+    <p class="govuk-body">
+  <a class="govuk-link"
+     href="@appConfig.findPaymentUrl(journeyId)">
+    @messages("home.findPayment")
+  </a>
+</p>
   }

@@ -56,7 +56,7 @@ class IndexController @Inject() (
 
     withValidJourney(journeyId) {
       request.attrs.get(RequestKey) match {
-        case None                   => orgHome() // orgs have no clientList list status
+        case None                   => orgHome(None) // orgs have no clientList list status
         case Some(Succeeded)        => agentHomeWithSession()
         case Some(InProgress)       => Future.successful(Ok(downloadInProgressView()))
         case Some(InitiateDownload) =>
@@ -66,6 +66,29 @@ class IndexController @Inject() (
       }
     }
   }
+
+  def startOrganisationJourney(): Action[AnyContent] =
+    identify.async { implicit request =>
+      if (request.irAgentReference.nonEmpty) {
+        Future.successful(
+          Redirect(routes.UnauthorisedController.onPageLoad())
+        )
+      } else {
+        for {
+          _         <- sessionRepository.ensureSession(
+                         request.userId,
+                         orgActor
+                       )
+          journeyId <- sessionRepository.addJourney(request.userId)
+        } yield journeyId match {
+          case Some(id) =>
+            Redirect(routes.IndexController.onPageLoad(Some(id)))
+
+          case None =>
+            Redirect(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+    }
 
   /** A journeyId in the URL must be one of this user's own journeys (looked up in their session, so another user's id
     * can never resolve). An unknown or expired id is dropped and the home page is shown without it.
@@ -91,10 +114,12 @@ class IndexController @Inject() (
   private def orgActor(implicit request: IdentifierRequest[AnyContent]): SessionActor =
     OrganisationActor(request.utr)
 
-  private def orgHome()(implicit request: IdentifierRequest[AnyContent]): Future[Result] =
+  private def orgHome(journeyId: Option[String])(implicit
+    request: IdentifierRequest[AnyContent]
+  ): Future[Result] =
     sessionRepository
       .ensureSession(request.userId, orgActor)
-      .map(_ => Ok(orgView()))
+      .map(_ => Ok(orgView(journeyId)))
 
   private def agentHomeWithSession()(implicit
     request: IdentifierRequest[AnyContent],

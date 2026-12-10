@@ -20,18 +20,20 @@ GET         /account/signed-out                          controllers.auth.Signed
 
 GET         /unauthorised                                controllers.UnauthorisedController.onPageLoad()
 
+POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
+
 #Manage agent clientLists
 GET         /view-clientLists                                controllers.manageClient.AllClientsController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clientLists/delete-clientList/clientList-deleted/:clientId   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(clientId: String)
 GET         /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference/clientList-reference-deleted/:clientId   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(clientId: String)
-GET         /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference/clientList-reference-updated/:clientId   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(clientId: String)
+GET         /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference/clientList-reference-updated/   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(journeyId: String)
 
 GET         /download-clientList-list                                                                                                controllers.manageClient.DownloadClientListController.downloadClientList(start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
 
-GET         /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference                                         controllers.manageClient.ConfirmClientReferenceController.onPageLoad(updatedRef: String)
-POST        /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference                                         controllers.manageClient.ConfirmClientReferenceController.onSubmit()
+GET         /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference                                         controllers.manageClient.ConfirmClientReferenceController.onPageLoad(journeyId: String)
+POST        /view-clientLists/clientList-name/manage-your-clientList-reference/confirm-clientList-reference                                         controllers.manageClient.ConfirmClientReferenceController.onSubmit(journeyId: String)
 
-GET        /view-clientLists/clientList-name/manage-your-clientList-reference/add-or-change-clientList-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad()
-POST       /view-clientLists/clientList-name/manage-your-clientList-reference/add-or-change-clientList-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit()
+GET        /view-clientLists/clientList-name/manage-your-clientList-reference/add-or-change-clientList-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad(journeyId: String)
+POST       /view-clientLists/clientList-name/manage-your-clientList-reference/add-or-change-clientList-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit(journeyId: String)

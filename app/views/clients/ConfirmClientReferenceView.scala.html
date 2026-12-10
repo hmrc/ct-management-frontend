@@ -28,11 +28,20 @@
 )
 
 
-@(list: SummaryList)(implicit request: Request[_], messages: Messages)
+@(list: SummaryList, journeyId: String)(implicit request: Request[_], messages: Messages)
 
 
-@layout(pageTitle = titleNoForm(messages("confirmClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)) {
-    @formHelper(action = controllers.actions.JourneyUrl.withJourney(controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit(), request)) {
+@layout(
+  pageTitle = titleNoForm(messages("confirmClientReference.title")),
+  breadcrumbs = Some(
+    PageBreadcrumbs.clientRefUpdated(
+      request.getQueryString("journeyId")
+    )
+  )
+) {
+  @formHelper(
+    action = controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit(journeyId)
+  ) {
         @h1(messages("confirmClientReference.heading"))
 
         @govukSummaryList(list)

@@ -30,10 +30,16 @@
   govukBreadcrumbs: GovukBreadcrumbs
 )
 
-@(clientId: String)(implicit request: Request[_], messages: Messages)
+@(clientId: String, journeyId: String)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = messages("clientRefUpdated.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)){
+@layout(
+  pageTitle = messages("clientRefUpdated.title"),
+  breadcrumbs = Some(
+    PageBreadcrumbs.clientRefUpdated(
+      request.getQueryString("journeyId")
+    )
+  )
+) {
 
 
   @govukPanel(Panel(
@@ -42,14 +48,15 @@
   ))
   @h2(messages("clientRefUpdated.whatHappensNext"))
   @paragraph(messages("clientRefUpdated.delay"))
-    @*TODO: update correct hrefs*@
-    @link(
-      messages("clientRefUpdated.backToClients"),
-      "/clients/clientList",
-      true,
-      false,
-      "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
-    )
+  @link(
+    messages("clientRefUpdated.backToClients"),
+    controllers.manageClient.routes.AllClientsController
+      .onPageLoad(None)
+      .url,
+    true,
+    false,
+    "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
+  )
 
 
 

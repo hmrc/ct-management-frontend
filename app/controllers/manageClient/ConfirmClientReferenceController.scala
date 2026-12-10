@@ -16,59 +16,99 @@
 
 package controllers.manageClient
 
-import controllers.actions.*
-import models.manageClient.ClientList
+import controllers.actions.CTActions
+import pages.manageClient.{AddOrChangeClientReferencePage, AgentSelectedClientPage}
 import play.api.i18n.{I18nSupport, MessagesApi}
+import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.checkAnswers.AddOrChangeClientReferenceSummary
 import viewmodels.govuk.all.SummaryListViewModel
 import views.html.clients.ConfirmClientReferenceView
 
 import javax.inject.Inject
+import scala.concurrent.{ExecutionContext, Future}
 
 class ConfirmClientReferenceController @Inject() (
   override val messagesApi: MessagesApi,
   ctActions: CTActions,
+  sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   view: ConfirmClientReferenceView
-) extends FrontendBaseController
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
     with I18nSupport {
 
-  // TODO pull client from session rather than hardcode where needed and delete this val
-  val client: ClientList = ClientList(
-    utr = "123456789",
-    companyRegNo = Some("reg no"),
-    companyName = "Company Name LTD",
-    agentOwnRef = Some("agent own ref for client")
-  )
+  def onPageLoad(journeyId: String): Action[AnyContent] =
+    ctActions.agentClient { implicit request =>
 
-  def onPageLoad(updatedRef: String): Action[AnyContent] = ctActions.authorised { implicit request =>
+      val referenceDetails = for {
+        journey    <- request.userAnswers.journeyAnswers(journeyId)
+        client     <- journey.get(AgentSelectedClientPage)
+        updatedRef <- journey.get(AddOrChangeClientReferencePage)
+      } yield (client, updatedRef)
 
-    // TODO update row value to come from session repository once implemented instead of path params
-    val list = SummaryListViewModel(
-      rows = Seq(
-        AddOrChangeClientReferenceSummary.row(
-          updatedRef,
-          JourneyUrl
-            .withJourney(controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(), request)
-            .url
-        )
-      )
-    )
+      referenceDetails match {
+        case Some((_, updatedRef)) =>
+          val list = SummaryListViewModel(
+            rows = Seq(
+              AddOrChangeClientReferenceSummary.row(
+                updatedRef,
+                routes.AddOrChangeClientReferenceController
+                  .onPageLoad(journeyId)
+                  .url
+              )
+            )
+          )
 
-    Ok(view(list))
-  }
+          Ok(view(list, journeyId))
 
-  def onSubmit(): Action[AnyContent] = ctActions.authorised { implicit request =>
-    // TODO add logic to update BE/DB with new REF when user selects confirm
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
+    }
 
-    // TODO will not need to pass client name through path params once session is in place
-    Redirect(
-      JourneyUrl.withJourney(
-        controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName),
-        request
-      )
-    )
-  }
+  def onSubmit(journeyId: String): Action[AnyContent] =
+    ctActions.agentClient.async { implicit request =>
+
+      val referenceDetails = for {
+        journey    <- request.userAnswers.journeyAnswers(journeyId)
+        client     <- journey.get(AgentSelectedClientPage)
+        updatedRef <- journey.get(AddOrChangeClientReferencePage)
+      } yield (client, updatedRef)
+
+      referenceDetails match {
+        case Some((client, updatedRef)) if updatedRef.trim != client.utr =>
+          sessionRepository
+            .amendJourney(
+              request.userAnswers.id,
+              journeyId,
+              "AgentSelectedClient",
+              Json.obj("agentOwnRef" -> updatedRef)
+            )
+            .map {
+              case Some(_) =>
+                Redirect(
+                  routes.ClientReferenceUpdatedController
+                    .onPageLoad(journeyId)
+                )
+
+              case None =>
+                Redirect(
+                  controllers.routes.JourneyRecoveryController
+                    .onPageLoad()
+                )
+            }
+
+        case _ =>
+          Future.successful(
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad()
+            )
+          )
+      }
+    }
 }

@@ -35,18 +35,21 @@ class ViewClientController @Inject() (
 
   def onPageLoad(journeyId: Option[String]): Action[AnyContent] =
     ctActions.agentSession { implicit request =>
-      val selectedClient = journeyId.flatMap { id =>
-        request.userAnswers
-          .journeyAnswers(id)
-          .flatMap(_.get(AgentSelectedClientPage))
-      }
+
+      val selectedClient = for {
+        id      <- journeyId
+        journey <- request.userAnswers.journeyAnswers(id)
+        client  <- journey.get(AgentSelectedClientPage)
+      } yield (id, client)
 
       selectedClient match {
-        case Some(client) =>
-          Ok(view(client))
+        case Some((id, client)) =>
+          Ok(view(client, id))
 
         case None =>
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
       }
     }
 }

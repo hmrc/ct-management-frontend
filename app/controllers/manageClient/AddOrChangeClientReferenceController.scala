@@ -16,68 +16,124 @@
 
 package controllers.manageClient
 
-import controllers.actions.*
+import controllers.actions.CTActions
 import forms.AddOrChangeClientReferenceFormProvider
-import models.manageClient.ClientList
+import pages.manageClient.{AddOrChangeClientReferencePage, AgentSelectedClientPage}
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.clients.AddOrChangeClientReferenceView
 
 import javax.inject.Inject
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 class AddOrChangeClientReferenceController @Inject() (
   override val messagesApi: MessagesApi,
   ctActions: CTActions,
   formProvider: AddOrChangeClientReferenceFormProvider,
+  sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   view: AddOrChangeClientReferenceView
-) extends FrontendBaseController
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
     with I18nSupport {
 
   val form: Form[String] = formProvider()
 
-  // TODO pull client from session repo rather than hardcode where needed and delete this val
-  val client: ClientList = ClientList(
-    utr = "123456789",
-    companyRegNo = Some("reg no"),
-    companyName = "Company Name LTD",
-    agentOwnRef = Some("agent own ref for client")
-  )
+  def onPageLoad(journeyId: String): Action[AnyContent] =
+    ctActions.agentClient { implicit request =>
 
-  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
-    // TODO use prepared form once session repository is in place to pass to the view
+      val selectedClient = for {
+        journey <- request.userAnswers.journeyAnswers(journeyId)
+        client  <- journey.get(AgentSelectedClientPage)
+      } yield (journey, client)
 
-    Ok(view(formProvider.apply()))
-  }
+      selectedClient match {
+        case Some((journey, client)) =>
+          val existingReference =
+            journey
+              .get(AddOrChangeClientReferencePage)
+              .orElse(client.agentOwnRef)
 
-  def onSubmit(): Action[AnyContent] = ctActions.authorised.async { implicit request =>
+          val preparedForm =
+            existingReference.fold(form)(form.fill)
 
-    implicit val messages: Messages = messagesApi.preferred(request)
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
-        value =>
-          if (value.equals(client.utr)) {
-            Future.successful(
-              BadRequest(view(form.withError("fieldName", messages("addOrChangeClientReference.error.utrMatch"))))
+          Ok(view(preparedForm, journeyId))
+
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
+    }
+
+  def onSubmit(journeyId: String): Action[AnyContent] =
+    ctActions.agentClient.async { implicit request =>
+
+      implicit val messages: Messages =
+        messagesApi.preferred(request)
+
+      val selectedClient =
+        request.userAnswers
+          .journeyAnswers(journeyId)
+          .flatMap(_.get(AgentSelectedClientPage))
+
+      selectedClient match {
+        case None =>
+          Future.successful(
+            Redirect(
+              controllers.routes.JourneyRecoveryController.onPageLoad()
             )
-          } else {
+          )
 
-            // TODO use commented code to update session with value once in place
-            Future
-              .successful(
-                Redirect(
-                  JourneyUrl.withJourney(
-                    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value),
-                    request
+        case Some(client) =>
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors =>
+                Future.successful(
+                  BadRequest(view(formWithErrors, journeyId))
+                ),
+              value =>
+                if (value.trim == client.utr) {
+                  Future.successful(
+                    BadRequest(
+                      view(
+                        form
+                          .fill(value)
+                          .withError(
+                            "fieldName",
+                            messages("addOrChangeClientReference.error.utrMatch")
+                          ),
+                        journeyId
+                      )
+                    )
                   )
-                )
-              )
-          }
-      )
-  }
+                } else {
+                  sessionRepository
+                    .setJourneyAnswer(
+                      request.userAnswers.id,
+                      journeyId,
+                      AddOrChangeClientReferencePage,
+                      value
+                    )
+                    .map {
+                      case Some(_) =>
+                        Redirect(
+                          routes.ConfirmClientReferenceController
+                            .onPageLoad(journeyId)
+                        )
+
+                      case None =>
+                        Redirect(
+                          controllers.routes.JourneyRecoveryController
+                            .onPageLoad()
+                        )
+                    }
+                }
+            )
+      }
+    }
 }

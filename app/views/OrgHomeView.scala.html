@@ -14,17 +14,41 @@
  * limitations under the License.
  *@
 
+@import config.FrontendAppConfig
+
 @this(
-  layout: templates.Layout
+  layout: templates.Layout,
+  appConfig: FrontendAppConfig,
+  formHelper: FormWithCSRF
 )
 
-@()(implicit request: Request[_], messages: Messages)
+@(journeyId: Option[String])(implicit request: Request[_], messages: Messages)
 
 @layout(
   pageTitle    = titleNoForm(messages("index.title")),
-  showBackLink = false
-) {
+  showBackLink = false,
 
+) {
+  @journeyId match {
+    case Some(id) => {
+      <p class="govuk-body">
+        <a class="govuk-link"
+           href="@appConfig.findPaymentUrl(id)">
+          @messages("home.findPayment")
+        </a>
+      </p>
+    }
+
+    case None => {
+      @formHelper(
+        action = controllers.routes.IndexController.startOrganisationJourney()
+      ) {
+        <button type="submit" class="govuk-button">
+          @messages("home.startJourney")
+        </button>
+      }
+    }
+  }
   <h1 class="govuk-heading-xl">@messages("index.heading")</h1>
 
   <p class="govuk-body">@messages("index.guidance")</p>

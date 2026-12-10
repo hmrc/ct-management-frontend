@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import play.api.i18n.Messages
-import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
+import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
 import viewmodels.implicits.*
@@ -26,11 +26,11 @@ object AddOrChangeClientReferenceSummary {
 
   def row(
     answerText: String,
-    editUrl: String = controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url
+    editUrl: String
   )(implicit messages: Messages): SummaryListRow = {
-    // TODO update so value is pulled from session once in place
+
     val value = ValueViewModel(
-      HtmlContent(answerText)
+      Text(answerText)
     )
 
     SummaryListRowViewModel(

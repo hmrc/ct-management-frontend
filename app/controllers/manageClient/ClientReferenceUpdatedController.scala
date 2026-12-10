@@ -17,7 +17,7 @@
 package controllers.manageClient
 
 import controllers.actions.CTActions
-//import pages.manageClient.AmendedClientReferencePage
+import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -31,10 +31,23 @@ class ClientReferenceUpdatedController @Inject() (
   view: ClientReferenceUpdatedView
 ) extends FrontendBaseController
     with I18nSupport {
-  def onPageLoad(clientId: String): Action[AnyContent] =
-    ctActions.authorised { implicit request =>
-      Ok(view(clientId.trim))
-      // TODO the clientRef needs to be taken from session last deleted client reference deletedClientReference.agentOwnRef
 
+  def onPageLoad(journeyId: String): Action[AnyContent] =
+    ctActions.agentClient { implicit request =>
+
+      val selectedClient =
+        request.userAnswers
+          .journeyAnswers(journeyId)
+          .flatMap(_.get(AgentSelectedClientPage))
+
+      selectedClient match {
+        case Some(client) =>
+          Ok(view(client.companyName, journeyId))
+
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
     }
 }

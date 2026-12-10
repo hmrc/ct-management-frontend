@@ -33,7 +33,7 @@
 @(clientId: String)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = messages("clientDeleted.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)){
+  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated(request.getQueryString("journeyId")))){
 
   @govukPanel(Panel(
     title   = Text(messages("clientDeleted.heading")),
