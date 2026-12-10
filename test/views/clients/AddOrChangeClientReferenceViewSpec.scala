@@ -19,6 +19,7 @@ package views.clients
 import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
 import forms.AddOrChangeClientReferenceFormProvider
+import models.manageClient.ClientList
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import play.api.Application
@@ -41,7 +42,15 @@ class AddOrChangeClientReferenceViewSpec extends SpecBase {
   implicit val request: FakeRequest[_] = FakeRequest()
 
   private val formProvider = new AddOrChangeClientReferenceFormProvider()
-  private val form         = formProvider()
+
+  val client: ClientList = ClientList(
+    utr = "123456789",
+    companyRegNo = Some("reg no"),
+    companyName = "Company Name LTD",
+    agentOwnRef = Some("agent own ref for client")
+  )
+
+  private val form = formProvider(client.utr)
 
   def render(form: Form[_]): Document =
     Jsoup.parse(view(form)(request, messages).toString)
