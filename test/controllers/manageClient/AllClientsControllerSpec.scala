@@ -31,7 +31,7 @@ import pages.manageClient.AgentSelectedClientPage
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import repositories.SessionRepository
+import services.session.SessionManagementService
 import services.agentValidation.HasClientService
 import views.html.manageClient.AllClientsView
 
@@ -57,18 +57,18 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
   private def controllerFor(
     isAgent: Boolean,
     answers: Option[UserAnswers],
-    repo: SessionRepository = mock[SessionRepository]
+    sessionService: SessionManagementService = mock[SessionManagementService]
   ) = {
-    when(repo.get(any[String]())).thenReturn(Future.successful(answers))
+    when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
 
     val ctActions = new CTActions(
       new StubIdentifierAction(irAgentReference = if (isAgent) Some("ABC123") else None),
-      new DataRetrievalActionImpl(repo),
+      new DataRetrievalActionImpl(sessionService),
       new DataRequiredActionImpl(),
       new AgentClientOrgAuthorisationGuard(mock[HasClientService])
     )
 
-    new AllClientsController(cc, ctActions, view, repo)
+    new AllClientsController(cc, ctActions, view, sessionService)
   }
 
   private def get(url: String) = FakeRequest(GET, url)
@@ -109,87 +109,93 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
     "selectClient" - {
 
       "must create a journey with the selected client" in {
-        val repo     = mock[SessionRepository]
-        val sections = Json.obj("AgentSelectedClient" -> Json.toJson(client))
-        when(repo.addJourney(userId, sections)).thenReturn(Future.successful(Some("tab-1")))
-        val result   = controllerFor(true, Some(withClients), repo).selectClient(None, client.utr)(get("/view-client"))
+        val sessionService = mock[SessionManagementService]
+        val sections       = Json.obj("AgentSelectedClient" -> Json.toJson(client))
+        when(sessionService.addJourney(userId, sections)).thenReturn(Future.successful(Some("tab-1")))
+        val result         =
+          controllerFor(true, Some(withClients), sessionService).selectClient(None, client.utr)(get("/view-client"))
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.manageClient.routes.ViewClientController
           .onPageLoad(Some("tab-1"))
           .url
-        verify(repo).addJourney(userId, sections)
+        verify(sessionService).addJourney(userId, sections)
 
       }
 
       "must update the existing journey without creating another" in {
-        val repo    = mock[SessionRepository]
-        val journey = JourneyAnswers(Json.obj("AgentSelectedClient" -> Json.toJson(client)), Instant.now)
-        when(repo.setJourneyAnswer(userId, "tab-1", AgentSelectedClientPage, client))
+        val sessionService = mock[SessionManagementService]
+        val journey        = JourneyAnswers(Json.obj("AgentSelectedClient" -> Json.toJson(client)), Instant.now)
+        when(sessionService.setJourneyAnswer(userId, "tab-1", AgentSelectedClientPage, client))
           .thenReturn(Future.successful(Some(journey)))
-        val result  =
-          controllerFor(true, Some(withClients), repo).selectClient(Some("tab-1"), client.utr)(get("/view-client"))
+        val result         =
+          controllerFor(true, Some(withClients), sessionService).selectClient(Some("tab-1"), client.utr)(
+            get("/view-client")
+          )
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.manageClient.routes.ViewClientController
           .onPageLoad(Some("tab-1"))
           .url
-        verify(repo, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
+        verify(sessionService, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
       }
 
       "must recover when journey creation returns None" in {
-        val repo   = mock[SessionRepository]
-        when(repo.addJourney(userId, Json.obj("AgentSelectedClient" -> Json.toJson(client))))
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.addJourney(userId, Json.obj("AgentSelectedClient" -> Json.toJson(client))))
           .thenReturn(Future.successful(None))
-        val result = controllerFor(true, Some(withClients), repo).selectClient(None, client.utr)(get("/view-client"))
+        val result         =
+          controllerFor(true, Some(withClients), sessionService).selectClient(None, client.utr)(get("/view-client"))
         redirectLocation(result).value mustEqual recoveryUrl
       }
 
       "must recover when an existing journey cannot be updated" in {
-        val repo   = mock[SessionRepository]
-        when(repo.setJourneyAnswer(userId, "missing", AgentSelectedClientPage, client))
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.setJourneyAnswer(userId, "missing", AgentSelectedClientPage, client))
           .thenReturn(Future.successful(None))
-        val result =
-          controllerFor(true, Some(withClients), repo).selectClient(Some("missing"), client.utr)(get("/view-client"))
+        val result         =
+          controllerFor(true, Some(withClients), sessionService).selectClient(Some("missing"), client.utr)(
+            get("/view-client")
+          )
         redirectLocation(result).value mustEqual recoveryUrl
       }
 
       "must redirect to unauthorised and not save when the UTR is not in the client list" in {
-        val repo   = mock[SessionRepository]
-        val result = controllerFor(isAgent = true, Some(withClients), repo)
+        val sessionService = mock[SessionManagementService]
+        val result         = controllerFor(isAgent = true, Some(withClients), sessionService)
           .selectClient(None, "0000000000")(get("/view-clients/0000000000"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
-        verify(repo, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
+        verify(sessionService, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
       }
 
       "must redirect an organisation to unauthorised and not save" in {
-        val repo   = mock[SessionRepository]
-        val result = controllerFor(isAgent = false, Some(withClients), repo)
+        val sessionService = mock[SessionManagementService]
+        val result         = controllerFor(isAgent = false, Some(withClients), sessionService)
           .selectClient(None, client.utr)(get("/view-clients/1234567890"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
-        verify(repo, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
+        verify(sessionService, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
       }
 
       "must redirect to unauthorised and not save when the session has no client list" in {
-        val repo   = mock[SessionRepository]
-        val result = controllerFor(isAgent = true, Some(noClients), repo)
+        val sessionService = mock[SessionManagementService]
+        val result         = controllerFor(isAgent = true, Some(noClients), sessionService)
           .selectClient(None, client.utr)(get("/view-clients/1234567890"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
-        verify(repo, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
+        verify(sessionService, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
       }
 
       "must redirect to journey recovery and not save when there is no session" in {
-        val repo   = mock[SessionRepository]
-        val result = controllerFor(isAgent = true, None, repo)
+        val sessionService = mock[SessionManagementService]
+        val result         = controllerFor(isAgent = true, None, sessionService)
           .selectClient(None, client.utr)(get("/view-clients/1234567890"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
-        verify(repo, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
+        verify(sessionService, never()).addJourney(any[String](), any[play.api.libs.json.JsObject]())
       }
     }
   }

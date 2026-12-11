@@ -18,7 +18,7 @@ package services.session
 
 import models.*
 import models.manageClient.ClientList
-import models.session.JourneyAnswers
+import models.session.{JourneyAnswers, SessionActor}
 import play.api.libs.json.*
 import queries.{Gettable, Settable}
 import repositories.SessionRepository
@@ -29,7 +29,14 @@ import scala.concurrent.Future
 class SessionManagementService @Inject() (
   sessionRepository: SessionRepository
 ) {
+  def ensureSession(
+    sessionId: String,
+    actor: SessionActor
+  ): Future[UserAnswers] =
+    sessionRepository.ensureSession(sessionId, actor)
 
+  def get(sessionId: String): Future[Option[UserAnswers]] =
+    sessionRepository.get(sessionId)
   def addClients(
     sessionId: String,
     clientLists: Seq[ClientList]

@@ -30,10 +30,9 @@ import play.api.test.Helpers.*
 import models.session.JourneyAnswers
 import play.api.libs.json.Json
 import java.time.Instant
-import repositories.SessionRepository
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientView
-
+import services.session.SessionManagementService
 import scala.concurrent.{ExecutionContext, Future}
 
 class ViewClientControllerSpec extends SpecBase with MockitoSugar {
@@ -66,8 +65,8 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
     answers: Option[UserAnswers] = Some(withClient),
     hasClient: Future[HasClient] = clientFound
   ) = {
-    val repo = mock[SessionRepository]
-    when(repo.get(any[String]())).thenReturn(Future.successful(answers))
+    val sessionService = mock[SessionManagementService]
+    when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
 
     val hasClientService = mock[HasClientService]
     when(hasClientService.getHasClient(any())(any())).thenReturn(hasClient)
@@ -78,7 +77,7 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
         new StubIdentifierAction(
           irAgentReference = if (isAgent) Some("ABC123") else None
         ),
-        new DataRetrievalActionImpl(repo),
+        new DataRetrievalActionImpl(sessionService),
         new DataRequiredActionImpl(),
         new AgentClientOrgAuthorisationGuard(hasClientService)
       ),

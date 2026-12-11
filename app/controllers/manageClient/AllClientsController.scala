@@ -23,9 +23,9 @@ import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.I18nSupport
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.manageClient.AllClientsView
+import services.session.SessionManagementService
 
 import javax.inject.Inject
 import scala.concurrent.Future
@@ -34,7 +34,7 @@ class AllClientsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   ctActions: CTActions,
   view: AllClientsView,
-  sessionRepository: SessionRepository
+  sessionManagementService: SessionManagementService
 ) extends FrontendBaseController
     with I18nSupport {
 
@@ -42,6 +42,7 @@ class AllClientsController @Inject() (
     ctActions.agentSession { implicit request =>
       Ok(view(journeyId, request.userAnswers.clientLists.toList))
     }
+
   def selectClient(
     journeyId: Option[String],
     utr: String
@@ -51,13 +52,13 @@ class AllClientsController @Inject() (
         case Some(client) =>
           val journey = journeyId match {
             case None =>
-              sessionRepository.addJourney(
+              sessionManagementService.addJourney(
                 request.userAnswers.id,
                 Json.obj("AgentSelectedClient" -> Json.toJson(client))
               )
 
             case Some(id) =>
-              sessionRepository
+              sessionManagementService
                 .setJourneyAnswer(
                   request.userAnswers.id,
                   id,
@@ -81,5 +82,4 @@ class AllClientsController @Inject() (
           )
       }
     }
-
 }

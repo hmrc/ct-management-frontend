@@ -29,7 +29,7 @@ import play.api.libs.json.Json
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import repositories.SessionRepository
+import services.session.SessionManagementService
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientReferenceUpdatedView
 
@@ -88,9 +88,9 @@ class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
     hasClient: Future[HasClient] = clientFound
   ) = {
 
-    val repo = mock[SessionRepository]
+    val sessionService = mock[SessionManagementService]
 
-    when(repo.get(any[String]()))
+    when(sessionService.get(any[String]()))
       .thenReturn(Future.successful(answers))
 
     val hasClientService = mock[HasClientService]
@@ -104,7 +104,7 @@ class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
         new StubIdentifierAction(
           irAgentReference = if (isAgent) Some("ABC123") else None
         ),
-        new DataRetrievalActionImpl(repo),
+        new DataRetrievalActionImpl(sessionService),
         new DataRequiredActionImpl(),
         new AgentClientOrgAuthorisationGuard(hasClientService)
       ),

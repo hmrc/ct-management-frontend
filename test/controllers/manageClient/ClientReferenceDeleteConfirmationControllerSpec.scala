@@ -26,7 +26,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import repositories.SessionRepository
+import services.session.SessionManagementService
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientReferenceDeletedConfirmationView
 import scala.concurrent.{ExecutionContext, Future}
@@ -76,7 +76,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
     answers: Option[UserAnswers] = Some(withUtr),
     hasClient: Future[HasClient] = clientFound
   ) = {
-    val repo = mock[SessionRepository]
+    val repo = mock[SessionManagementService]
     when(repo.get(any[String]())).thenReturn(Future.successful(answers))
 
     val hasClientService = mock[HasClientService]

@@ -22,7 +22,7 @@ import models.requests.{IdentifierRequest, OptionalDataRequest}
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.test.FakeRequest
-import repositories.SessionRepository
+import services.session.SessionManagementService
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -30,7 +30,7 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  class Harness(repo: SessionRepository) extends DataRetrievalActionImpl(repo) {
+  class Harness(sessionService: SessionManagementService) extends DataRetrievalActionImpl(sessionService) {
     def run[A](request: IdentifierRequest[A]): Future[OptionalDataRequest[A]] = transform(request)
   }
 
@@ -46,10 +46,10 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
     "when there is no data in the session repository" - {
 
       "must set userAnswers to None and keep the identifier fields for an agent" in {
-        val repo = mock[SessionRepository]
-        when(repo.get(userId)).thenReturn(Future.successful(None))
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.get(userId)).thenReturn(Future.successful(None))
 
-        val result = new Harness(repo).run(agentRequest).futureValue
+        val result = new Harness(sessionService).run(agentRequest).futureValue
 
         result.userAnswers mustBe None
         result.userId mustBe userId
@@ -58,10 +58,10 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
       }
 
       "must set userAnswers to None and keep the identifier fields for an organisation" in {
-        val repo = mock[SessionRepository]
-        when(repo.get(userId)).thenReturn(Future.successful(None))
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.get(userId)).thenReturn(Future.successful(None))
 
-        val result = new Harness(repo).run(orgRequest).futureValue
+        val result = new Harness(sessionService).run(orgRequest).futureValue
 
         result.userAnswers mustBe None
         result.utr mustBe Some(utr)
@@ -72,11 +72,11 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
     "when there is data in the session repository" - {
 
       "must build an OptionalDataRequest containing the user answers for an organisation" in {
-        val answers = UserAnswers(userId)
-        val repo    = mock[SessionRepository]
-        when(repo.get(userId)).thenReturn(Future.successful(Some(answers)))
+        val answers        = UserAnswers(userId)
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.get(userId)).thenReturn(Future.successful(Some(answers)))
 
-        val result = new Harness(repo).run(orgRequest).futureValue
+        val result = new Harness(sessionService).run(orgRequest).futureValue
 
         result.userAnswers mustBe Some(answers)
         result.utr mustBe Some(utr)
@@ -84,11 +84,11 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
       }
 
       "must build an OptionalDataRequest containing the user answers for an agent" in {
-        val answers = UserAnswers(userId)
-        val repo    = mock[SessionRepository]
-        when(repo.get(userId)).thenReturn(Future.successful(Some(answers)))
+        val answers        = UserAnswers(userId)
+        val sessionService = mock[SessionManagementService]
+        when(sessionService.get(userId)).thenReturn(Future.successful(Some(answers)))
 
-        val result = new Harness(repo).run(agentRequest).futureValue
+        val result = new Harness(sessionService).run(agentRequest).futureValue
 
         result.userAnswers mustBe Some(answers)
         result.irAgentReference mustBe Some(agentRef)
@@ -96,29 +96,29 @@ class DataRetrievalActionImplSpec extends SpecBase with MockitoSugar {
     }
 
     "must look the session up by the user id on the request" in {
-      val repo = mock[SessionRepository]
-      when(repo.get(userId)).thenReturn(Future.successful(None))
+      val sessionService = mock[SessionManagementService]
+      when(sessionService.get(userId)).thenReturn(Future.successful(None))
 
-      new Harness(repo).run(orgRequest).futureValue
+      new Harness(sessionService).run(orgRequest).futureValue
 
-      verify(repo, times(1)).get(userId)
-      verifyNoMoreInteractions(repo)
+      verify(sessionService, times(1)).get(userId)
+      verifyNoMoreInteractions(sessionService)
     }
 
     "must pass through the underlying request" in {
-      val fakeRequest = FakeRequest()
-      val request     = IdentifierRequest(fakeRequest, userId, Some(utr), None)
-      val repo        = mock[SessionRepository]
-      when(repo.get(userId)).thenReturn(Future.successful(None))
+      val fakeRequest    = FakeRequest()
+      val request        = IdentifierRequest(fakeRequest, userId, Some(utr), None)
+      val sessionService = mock[SessionManagementService]
+      when(sessionService.get(userId)).thenReturn(Future.successful(None))
 
-      new Harness(repo).run(request).futureValue.request mustBe fakeRequest
+      new Harness(sessionService).run(request).futureValue.request mustBe fakeRequest
     }
 
     "must fail when the session repository fails" in {
-      val repo = mock[SessionRepository]
-      when(repo.get(userId)).thenReturn(Future.failed(new RuntimeException("mongo down")))
+      val sessionService = mock[SessionManagementService]
+      when(sessionService.get(userId)).thenReturn(Future.failed(new RuntimeException("mongo down")))
 
-      new Harness(repo).run(orgRequest).failed.futureValue.getMessage mustBe "mongo down"
+      new Harness(sessionService).run(orgRequest).failed.futureValue.getMessage mustBe "mongo down"
     }
   }
 }

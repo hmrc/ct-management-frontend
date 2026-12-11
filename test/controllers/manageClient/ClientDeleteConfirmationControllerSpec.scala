@@ -29,7 +29,7 @@ import play.api.libs.json.Json
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import repositories.SessionRepository
+import services.session.SessionManagementService
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientDeletedView
 
@@ -88,7 +88,7 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
     hasClient: Future[HasClient] = clientFound
   ) = {
 
-    val repo = mock[SessionRepository]
+    val repo = mock[SessionManagementService]
 
     when(repo.get(any[String]()))
       .thenReturn(Future.successful(answers))

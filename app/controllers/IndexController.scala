@@ -25,7 +25,7 @@ import models.requests.IdentifierRequest
 import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
-import repositories.SessionRepository
+import services.session.SessionManagementService
 import services.manageClient.AllClientsService
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -40,7 +40,7 @@ import models.session.{AgentActor, OrganisationActor, SessionActor}
 class IndexController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   identify: HomeIdentifierAction,
-  sessionRepository: SessionRepository,
+  sessionManagementService: SessionManagementService,
   allClientsService: AllClientsService,
   orgView: OrgHomeView,
   agentView: AgentHomeView,
@@ -75,11 +75,11 @@ class IndexController @Inject() (
         )
       } else {
         for {
-          _         <- sessionRepository.ensureSession(
+          _         <- sessionManagementService.ensureSession(
                          request.userId,
                          orgActor
                        )
-          journeyId <- sessionRepository.addJourney(request.userId)
+          journeyId <- sessionManagementService.addJourney(request.userId)
         } yield journeyId match {
           case Some(id) =>
             Redirect(routes.IndexController.onPageLoad(Some(id)))
@@ -99,7 +99,7 @@ class IndexController @Inject() (
     journeyId match {
       case None     => block
       case Some(id) =>
-        sessionRepository.getJourney(request.userId, id).flatMap {
+        sessionManagementService.getJourney(request.userId, id).flatMap {
           case Some(_) => block
           case None    =>
             logger.warn("Home page requested with an unknown or expired journeyId")
@@ -117,7 +117,7 @@ class IndexController @Inject() (
   private def orgHome(journeyId: Option[String])(implicit
     request: IdentifierRequest[AnyContent]
   ): Future[Result] =
-    sessionRepository
+    sessionManagementService
       .ensureSession(request.userId, orgActor)
       .map(_ => Ok(orgView(journeyId)))
 
@@ -126,7 +126,7 @@ class IndexController @Inject() (
     hc: HeaderCarrier
   ): Future[Result] =
     for {
-      session    <- sessionRepository.ensureSession(request.userId, agentActor)
+      session    <- sessionManagementService.ensureSession(request.userId, agentActor)
       hasClients <- refreshAllClients(session) // new request every time
     } yield Ok(agentView(hasClients))
 
@@ -138,8 +138,8 @@ class IndexController @Inject() (
   ): Future[Boolean] =
     allClientsService.getAllClients
       .flatMap { allClients =>
-        sessionRepository
-          .setClients(session.id, allClients.clientList)
+        sessionManagementService
+          .addClients(session.id, allClients.clientList)
           .map(_ => allClients.clientList.nonEmpty)
       }
       .recover { case NonFatal(e) =>
