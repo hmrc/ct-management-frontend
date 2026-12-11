@@ -27,10 +27,11 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.UtrQuery
 import services.agentValidation.HasClientService
 import views.html.clients.AddOrChangeClientReferenceView
-
+import models.manageClient.ClientList
+import models.session.JourneyAnswers
+import play.api.libs.json.Json
 import scala.concurrent.Future
 
 class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSugar {
@@ -41,8 +42,25 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
   // must match the hardcoded client.utr in the controller
   private val clientUtr = "123456789"
 
-  private val answersWithUtr =
-    UserAnswers("test-user-id").set(UtrQuery, clientUtr).success.value
+  private val journeyId = "tab-1"
+
+  private val withUtr = UserAnswers(
+    id = "test-user-id",
+    journeys = Map(
+      journeyId -> JourneyAnswers(
+        answers = Json.obj(
+          "AgentSelectedClient" -> Json.toJson(
+            ClientList(
+              utr = "1234567890",
+              companyRegNo = None,
+              companyName = "Test Company Ltd",
+              agentOwnRef = None
+            )
+          )
+        )
+      )
+    )
+  )
 
   private def agentApplication = {
     val hasClientService = mock[HasClientService]
@@ -50,7 +68,7 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
       .thenReturn(Future.successful(HasClient(status = true)))
 
     applicationBuilder(
-      userAnswers = Some(answersWithUtr),
+      userAnswers = Some(withUtr),
       identifier = classOf[FakeAgentIdentifierAction]
     ).overrides(bind[HasClientService].toInstance(hasClientService))
       .build()

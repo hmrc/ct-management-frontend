@@ -20,17 +20,18 @@ import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
 import models.UserAnswers
 import models.agentValidation.HasClient
-import models.manageClient.ClientList
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.UtrQuery
 import services.agentValidation.HasClientService
-
+import models.manageClient.ClientList
+import models.session.JourneyAnswers
+import play.api.libs.json.Json
 import scala.concurrent.Future
+
 class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private val updatedRef = "newRef"
@@ -43,8 +44,25 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
     agentOwnRef = Some("agent own ref for client")
   )
 
-  private val answersWithUtr =
-    UserAnswers("test-user-id").set(UtrQuery, client.utr).success.value
+  private val journeyId = "tab-1"
+
+  private val withUtr = UserAnswers(
+    id = "test-user-id",
+    journeys = Map(
+      journeyId -> JourneyAnswers(
+        answers = Json.obj(
+          "AgentSelectedClient" -> Json.toJson(
+            ClientList(
+              utr = "1234567890",
+              companyRegNo = None,
+              companyName = "Test Company Ltd",
+              agentOwnRef = None
+            )
+          )
+        )
+      )
+    )
+  )
 
   private def agentApplication = {
     val hasClientService = mock[HasClientService]
@@ -52,7 +70,7 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
       .thenReturn(Future.successful(HasClient(status = true)))
 
     applicationBuilder(
-      userAnswers = Some(answersWithUtr),
+      userAnswers = Some(withUtr),
       identifier = classOf[FakeAgentIdentifierAction]
     ).overrides(bind[HasClientService].toInstance(hasClientService))
       .build()

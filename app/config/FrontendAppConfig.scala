@@ -21,6 +21,9 @@ import play.api.Configuration
 import play.api.i18n.Lang
 import play.api.mvc.RequestHeader
 
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+
 @Singleton
 class FrontendAppConfig @Inject() (configuration: Configuration) {
 
@@ -52,4 +55,34 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val countdown: Int = configuration.get[Int]("timeout-dialog.countdown")
 
   val cacheTtl: Long = configuration.get[Int]("mongodb.timeToLiveInSeconds")
+
+  private val managementFrontendUrl: String =
+    configuration.get[String]("urls.management-frontend.host").stripSuffix("/") +
+      configuration.get[String]("urls.management-frontend.context-path")
+
+  private val accountingFrontendUrl: String =
+    configuration.get[String]("urls.accounting-frontend.host").stripSuffix("/") +
+      configuration.get[String]("urls.accounting-frontend.context-path")
+
+  val managementHomeUrl: String =
+    s"$managementFrontendUrl/home"
+
+  val viewClientsUrl: String =
+    s"$managementFrontendUrl/view/clients"
+
+  def organisationHomeUrl(journeyId: String): String =
+    withJourneyId(managementHomeUrl, journeyId)
+
+  def selectedClientUrl(journeyId: String): String =
+    withJourneyId(s"$managementFrontendUrl/selectclient", journeyId)
+
+  def findPaymentUrl(journeyId: String): String =
+    withJourneyId(s"$accountingFrontendUrl/findpayment", journeyId)
+
+  private def withJourneyId(url: String, journeyId: String): String = {
+    val separator = if (url.contains("?")) "&" else "?"
+    val encodedId = URLEncoder.encode(journeyId, StandardCharsets.UTF_8)
+
+    s"$url${separator}journeyId=$encodedId"
+  }
 }
