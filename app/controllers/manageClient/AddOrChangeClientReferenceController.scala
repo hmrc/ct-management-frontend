@@ -23,7 +23,7 @@ import play.api.data.Form
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import views.html.clients.AddOrChangeClientReferenceView
+import views.html.manageClient.AddOrChangeClientReferenceView
 
 import javax.inject.Inject
 import scala.concurrent.Future
@@ -37,15 +37,14 @@ class AddOrChangeClientReferenceController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  val form: Form[String] = formProvider()
-
   // TODO pull client from session repo rather than hardcode where needed and delete this val
   val client: ClientList = ClientList(
-    utr = "123456789",
+    utr = "1111444444",
     companyRegNo = Some("reg no"),
     companyName = "Company Name LTD",
     agentOwnRef = Some("agent own ref for client")
   )
+  val form: Form[String] = formProvider(client.utr)
 
   def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
     // TODO use prepared form once session repository is in place to pass to the view
@@ -54,7 +53,7 @@ class AddOrChangeClientReferenceController @Inject() (
 //        case Some(value) => form.fill(value)
 //      }
 
-    Ok(view(formProvider.apply()))
+    Ok(view(formProvider.apply(client.utr)))
   }
 
   def onSubmit(): Action[AnyContent] = ctActions.authorised.async { implicit request =>
@@ -65,20 +64,14 @@ class AddOrChangeClientReferenceController @Inject() (
       .fold(
         formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
         value =>
-          if (value.equals(client.utr)) {
-            Future.successful(
-              BadRequest(view(form.withError("fieldName", messages("addOrChangeClientReference.error.utrMatch"))))
-            )
-          } else {
-
-            // TODO use commented code to update session with value once in place
+          // TODO use commented code to update session with value once in place
 //            for {
 //              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
 //              _ <- sessionRepository.set(updatedAnswers)
 //            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
-            Future
-              .successful(Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value)))
-          }
+          Future.successful(
+            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value))
+          )
       )
   }
 }
