@@ -47,10 +47,62 @@ object PageBreadcrumbs {
     // TODO: Add hrefs
     Breadcrumbs(
       items = Seq(
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.home")), href = Some("/")),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.ViewClients")), href = Some("/clients/view-clients")),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.clientsName")), href = Some("/clients/clientName")),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.manageClient")), href = Some("/clients/manageClient"))
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some("/")
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some("/clients/view-clients")
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.clientsName")),
+          href = Some("/clients/clientName")
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.manageClient")),
+          href = Some("/clients/manageClient")
+        )
+      )
+    )
+
+  def viewClient(journeyId: Option[String])(implicit
+    messages: Messages
+  ): Breadcrumbs =
+    Breadcrumbs(
+      items = Seq(
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController
+              .onPageLoad(None)
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some(
+            controllers.manageClient.routes.AllClientsController
+              .onPageLoad(journeyId)
+              .url
+          )
+        )
+      )
+    )
+
+  def viewClients(journeyId: Option[String])(implicit
+    messages: Messages
+  ): Breadcrumbs =
+    Breadcrumbs(
+      items = Seq(
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController
+              .onPageLoad(None)
+              .url
+          )
+        )
       )
     )
 }
