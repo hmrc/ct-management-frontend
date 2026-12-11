@@ -24,7 +24,7 @@ import play.api.data.Form
 class AddOrChangeClientReferenceFormProvider @Inject() extends Mappings {
 
   private val maxLength = 20
-  private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]{1,20}$"
+  private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]+$"
 
   def apply(utr: String): Form[String] =
     Form(

@@ -38,7 +38,7 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
   private val formProvider = new AddOrChangeClientReferenceFormProvider()
 
   // must match the hardcoded client.utr in the controller
-  private val clientUtr = "123456789"
+  private val clientUtr = "1111444444"
 
   private val form           = formProvider(clientUtr)
   private val answersWithUtr =

@@ -27,7 +27,7 @@ class AddOrChangeClientReferenceFormProviderSpec extends StringFieldBehaviours {
   val lengthKey         = "addOrChangeClientReference.error.length"
   val regexKey          = "addOrChangeClientReference.error.regex"
   val utrMatchKey       = "addOrChangeClientReference.error.utrMatch"
-  private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]{1,20}$"
+  private val formRegex = "^[A-Za-z0-9 \\(\\)\\/\\-\\'\\,\\&]+$"
   val maxLength         = 20
 
   val client: ClientList = ClientList(

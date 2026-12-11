@@ -39,7 +39,7 @@ class AddOrChangeClientReferenceController @Inject() (
 
   // TODO pull client from session repo rather than hardcode where needed and delete this val
   val client: ClientList = ClientList(
-    utr = "123456789",
+    utr = "1111444444",
     companyRegNo = Some("reg no"),
     companyName = "Company Name LTD",
     agentOwnRef = Some("agent own ref for client")
