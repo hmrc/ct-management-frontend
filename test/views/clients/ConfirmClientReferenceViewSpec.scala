@@ -26,7 +26,7 @@ import play.api.test.FakeRequest
 import uk.gov.hmrc.govukfrontend.views.Aliases.SummaryList
 import viewmodels.checkAnswers.AddOrChangeClientReferenceSummary
 import viewmodels.govuk.all.SummaryListViewModel
-import views.html.clients.ConfirmClientReferenceView
+import views.html.manageClient.ConfirmClientReferenceView
 
 class ConfirmClientReferenceViewSpec extends SpecBase {
 

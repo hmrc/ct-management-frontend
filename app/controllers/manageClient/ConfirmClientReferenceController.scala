@@ -23,7 +23,7 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.checkAnswers.AddOrChangeClientReferenceSummary
 import viewmodels.govuk.all.SummaryListViewModel
-import views.html.clients.ConfirmClientReferenceView
+import views.html.manageClient.ConfirmClientReferenceView
 
 import javax.inject.Inject
 
