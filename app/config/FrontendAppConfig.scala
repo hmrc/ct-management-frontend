@@ -77,7 +77,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
     withJourneyId(s"$managementFrontendUrl/selectclient", journeyId)
 
   def findPaymentUrl(journeyId: String): String =
-    withJourneyId(s"$accountingFrontendUrl/findpayment", journeyId)
+    withJourneyId(s"$accountingFrontendUrl/find-your-payment", journeyId)
 
   private def withJourneyId(url: String, journeyId: String): String = {
     val separator = if (url.contains("?")) "&" else "?"
