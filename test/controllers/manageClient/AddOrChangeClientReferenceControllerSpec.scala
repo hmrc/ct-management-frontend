@@ -40,19 +40,20 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
   private val clientUtr = "1111444444"
 
   private val form           = formProvider(clientUtr)
-  private val answersWithUtr =
-    UserAnswers("test-user-id").set(UtrQuery, clientUtr).success.value
+  private val answersWithUtr = UserAnswers("test-user-id")
 
   private def agentApplication = {
     val hasClientService = mock[HasClientService]
+
     when(hasClientService.getHasClient(any())(any()))
       .thenReturn(Future.successful(HasClient(status = true)))
 
     applicationBuilder(
-      userAnswers = Some(withUtr),
+      userAnswers = Some(answersWithUtr),
       identifier = classOf[FakeAgentIdentifierAction]
-    ).overrides(bind[HasClientService].toInstance(hasClientService))
-      .build()
+    ).overrides(
+      bind[HasClientService].toInstance(hasClientService)
+    ).build()
   }
 
   private lazy val onPageLoadUrl =
