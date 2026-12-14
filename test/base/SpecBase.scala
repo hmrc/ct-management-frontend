@@ -40,6 +40,20 @@ trait SpecBase
 
   def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId)
 
+  def sessionWithClient(id: String, utr: String): UserAnswers =
+    UserAnswers(
+      id,
+      journeys = Map(
+        "tab-1" -> models.session.JourneyAnswers(
+          play.api.libs.json.Json.obj(
+            "AgentSelectedClient" -> play.api.libs.json.Json.toJson(
+              models.manageClient.ClientList(utr, None, "Test client", None)
+            )
+          )
+        )
+      )
+    )
+
   def messages(app: Application): Messages = app.injector.instanceOf[MessagesApi].preferred(FakeRequest())
 
   protected def applicationBuilder(

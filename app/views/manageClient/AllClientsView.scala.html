@@ -21,7 +21,7 @@
   layout: templates.Layout
 )
 
-@(clients: List[ClientList])(implicit request: Request[_], messages: Messages)
+@(journeyId:Option[String],clients: List[ClientList])(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = messages("allClients.title")) {
 
@@ -43,7 +43,7 @@
       @for(client <- clients) {
         <tr class="govuk-table__row">
           <td class="govuk-table__cell">
-            <a href="@controllers.manageClient.routes.AllClientsController.selectClient(client.utr)">
+            <a href="@controllers.manageClient.routes.AllClientsController.selectClient(journeyId,client.utr)">
               @client.companyName
             </a>
 

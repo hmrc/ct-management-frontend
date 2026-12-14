@@ -40,10 +40,17 @@ class AllClientsViewSpec extends SpecBase {
     ClientList("0987654321", None, "Beta Ltd", None)
   )
 
-  def render(list: List[ClientList]): Document =
-    Jsoup.parse(view(list)(request, messages).toString)
+  def render(list: List[ClientList], journeyId: Option[String] = None): Document =
+    Jsoup.parse(view(journeyId, list)(request, messages).toString)
 
   "AllClientsView" - {
+
+    "must preserve the journey ID in client selection links" in {
+      val doc      = render(clients, Some("tab-1"))
+      val expected =
+        controllers.manageClient.routes.AllClientsController.selectClient(Some("tab-1"), clients.head.utr).url
+      doc.select("tbody a").first().attr("href") mustBe expected
+    }
 
     "must render the page title and heading" in {
       val doc = render(clients)

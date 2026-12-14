@@ -24,15 +24,15 @@ import models.manageClient.ClientList
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-import pages.manageClient.AgentSelectedClientPage
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.UtrQuery
-import repositories.SessionRepository
+import models.session.JourneyAnswers
+import play.api.libs.json.Json
+import java.time.Instant
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientView
-
+import services.session.SessionManagementService
 import scala.concurrent.{ExecutionContext, Future}
 
 class ViewClientControllerSpec extends SpecBase with MockitoSugar {
@@ -45,17 +45,17 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
 
   private val client = ClientList("1234567890", Some("12345678"), "Acme Ltd", Some("REF-1"))
 
-  // the guard needs the UTR; the controller needs the selected client
-  private val withClient = UserAnswers("test-user-id")
-    .set(UtrQuery, client.utr)
-    .flatMap(_.set(AgentSelectedClientPage, client))
-    .success
-    .value
-  private val noClient   = UserAnswers("test-user-id").set(UtrQuery, client.utr).success.value
-  private val noUtr      = UserAnswers("test-user-id")
+  private val other      = ClientList("0987654321", None, "Beta Ltd", None)
+  private val withClient = UserAnswers(
+    "test-user-id",
+    journeys = Map(
+      "tab-1" -> JourneyAnswers(Json.obj("AgentSelectedClient" -> Json.toJson(client)), Instant.now),
+      "tab-2" -> JourneyAnswers(Json.obj("AgentSelectedClient" -> Json.toJson(other)), Instant.now)
+    )
+  )
+  private val noClient   = UserAnswers("test-user-id", journeys = Map("tab-1" -> JourneyAnswers(Json.obj(), Instant.now)))
 
-  private val clientFound: Future[HasClient]    = Future.successful(HasClient(status = true))
-  private val clientNotFound: Future[HasClient] = Future.successful(HasClient(status = false))
+  private val clientFound: Future[HasClient] = Future.successful(HasClient(status = true))
 
   private val unauthorisedUrl    = controllers.routes.UnauthorisedController.onPageLoad().url
   private val journeyRecoveryUrl = controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -65,8 +65,8 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
     answers: Option[UserAnswers] = Some(withClient),
     hasClient: Future[HasClient] = clientFound
   ) = {
-    val repo = mock[SessionRepository]
-    when(repo.get(any[String]())).thenReturn(Future.successful(answers))
+    val sessionService = mock[SessionManagementService]
+    when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
 
     val hasClientService = mock[HasClientService]
     when(hasClientService.getHasClient(any())(any())).thenReturn(hasClient)
@@ -77,7 +77,7 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
         new StubIdentifierAction(
           irAgentReference = if (isAgent) Some("ABC123") else None
         ),
-        new DataRetrievalActionImpl(repo),
+        new DataRetrievalActionImpl(sessionService),
         new DataRequiredActionImpl(),
         new AgentClientOrgAuthorisationGuard(hasClientService)
       ),
@@ -90,7 +90,7 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
     "when the user is an agent" - {
 
       "must return OK and show the selected client" in {
-        val result = controllerFor(isAgent = true).onPageLoad()(FakeRequest(GET, "/view-client"))
+        val result = controllerFor(isAgent = true).onPageLoad(Some("tab-1"))(FakeRequest(GET, "/view-client"))
 
         status(result) mustEqual OK
         contentAsString(result) must include("Acme Ltd")
@@ -98,42 +98,34 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
       }
 
       "must redirect to journey recovery when no client has been selected" in {
-        val result = controllerFor(isAgent = true, Some(noClient)).onPageLoad()(FakeRequest(GET, "/view-client"))
+        val result =
+          controllerFor(isAgent = true, Some(noClient)).onPageLoad(Some("tab-1"))(FakeRequest(GET, "/view-client"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
 
       "must redirect to journey recovery when there is no session" in {
-        val result = controllerFor(isAgent = true, None).onPageLoad()(FakeRequest(GET, "/view-client"))
+        val result = controllerFor(isAgent = true, None).onPageLoad(Some("tab-1"))(FakeRequest(GET, "/view-client"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
     }
 
-    "client authorisation guard" - {
-
-      "must redirect to unauthorised when the UTR is not associated with the client" in {
-        val result =
-          controllerFor(isAgent = true, hasClient = clientNotFound).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual unauthorisedUrl
+    "journey isolation" - {
+      "must display the client belonging to the requested tab" in {
+        val result = controllerFor(true).onPageLoad(Some("tab-2"))(FakeRequest(GET, "/view-client"))
+        status(result) mustEqual OK
+        contentAsString(result) must include("Beta Ltd")
+        contentAsString(result) must not include "Acme Ltd"
       }
-
-      "must redirect to unauthorised when there is no UTR in the session" in {
-        val result = controllerFor(isAgent = true, Some(noUtr)).onPageLoad()(FakeRequest(GET, "/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual unauthorisedUrl
+      "must recover for an unknown journey" in {
+        val result = controllerFor(true).onPageLoad(Some("missing"))(FakeRequest(GET, "/view-client"))
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
-
-      "must redirect to journey recovery when the has-client call fails" in {
-        val result = controllerFor(isAgent = true, hasClient = Future.failed(new RuntimeException("upstream")))
-          .onPageLoad()(FakeRequest(GET, "/view-client"))
-
-        status(result) mustEqual SEE_OTHER
+      "must recover when no journey ID is supplied" in {
+        val result = controllerFor(true).onPageLoad(None)(FakeRequest(GET, "/view-client"))
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
     }
@@ -141,7 +133,7 @@ class ViewClientControllerSpec extends SpecBase with MockitoSugar {
     "when the user is not an agent" - {
 
       "must redirect to UnauthorisedController" in {
-        val result = controllerFor(isAgent = false).onPageLoad()(FakeRequest(GET, "/view-client"))
+        val result = controllerFor(isAgent = false).onPageLoad(Some("tab-1"))(FakeRequest(GET, "/view-client"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl

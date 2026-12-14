@@ -17,26 +17,25 @@
 package pages.manageClient
 
 import base.SpecBase
-import models.UserAnswers
+import models.session.JourneyAnswers
 import models.manageClient.ClientList
 class AgentSelectedClientPageSpec extends SpecBase {
   private val client = ClientList("1234567890", None, "Acme Ltd", None)
 
   "AgentSelectedClientPage" - {
 
-    "must have the expected path and name" in {
-      AgentSelectedClientPage.toString mustBe "agentSelectedClient"
-      AgentSelectedClientPage.path.toString mustBe "/agentSelectedClient"
+    "must have the expected path" in {
+      AgentSelectedClientPage.path.toString mustBe "/AgentSelectedClient"
     }
 
     "must be stored in and read back from user answers" in {
-      val answers = UserAnswers("id").set(AgentSelectedClientPage, client).success.value
+      val answers = JourneyAnswers().set(AgentSelectedClientPage, client).success.value
 
       answers.get(AgentSelectedClientPage) mustBe Some(client)
     }
 
     "must return None when nothing has been stored" in {
-      UserAnswers("id").get(AgentSelectedClientPage) mustBe None
+      JourneyAnswers().get(AgentSelectedClientPage) mustBe None
     }
   }
 }

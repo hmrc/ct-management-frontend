@@ -24,7 +24,6 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.test.FakeRequest
-import queries.UtrQuery
 import services.agentValidation.HasClientService
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -34,11 +33,17 @@ class AgentClientOrgAuthorisationGuardSpec extends SpecBase with MockitoSugar {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  private val withUtr    = UserAnswers("test-user-id").set(UtrQuery, "1234567890").success.value
+  private val withUtr    = sessionWithClient("test-user-id", "1234567890")
   private val withoutUtr = UserAnswers("test-user-id")
 
   private def request(isAgent: Boolean, answers: UserAnswers) =
-    DataRequest(FakeRequest(), "test-user-id", answers, None, if (isAgent) Some("ABC123") else None)
+    DataRequest(
+      FakeRequest("GET", "/?journeyId=tab-1"),
+      "test-user-id",
+      answers,
+      None,
+      if (isAgent) Some("ABC123") else None
+    )
 
   private def guardWith(service: HasClientService) =
     new AgentClientOrgAuthorisationGuard(service)
