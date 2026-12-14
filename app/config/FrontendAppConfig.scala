@@ -16,15 +16,15 @@
 
 package config
 
-import com.google.inject.{Inject, Singleton}
 import play.api.Configuration
 import play.api.i18n.Lang
 import play.api.mvc.RequestHeader
+import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import javax.inject.Inject
 
-@Singleton
 class FrontendAppConfig @Inject() (configuration: Configuration) {
 
   val host: String    = configuration.get[String]("host")
@@ -40,8 +40,11 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String       = configuration.get[String]("urls.signOut")
 
-  private val exitSurveyBaseUrl: String = configuration.get[Service]("microservice.services.feedback-frontend").baseUrl
-  val exitSurveyUrl: String             = s"$exitSurveyBaseUrl/feedback/ct-management-frontend"
+  private val exitSurveyBaseUrl: String =
+    new ServicesConfig(configuration).baseUrl("feedback-frontend")
+
+  val exitSurveyUrl: String =
+    s"$exitSurveyBaseUrl/feedback/ct-management-frontend"
 
   val languageTranslationEnabled: Boolean =
     configuration.get[Boolean]("features.welsh-translation")
@@ -56,25 +59,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
 
   val cacheTtl: Long = configuration.get[Int]("mongodb.timeToLiveInSeconds")
 
-  private val managementFrontendUrl: String =
-    configuration.get[String]("urls.management-frontend.host").stripSuffix("/") +
-      configuration.get[String]("urls.management-frontend.context-path")
-
   private val accountingFrontendUrl: String =
     configuration.get[String]("urls.accounting-frontend.host").stripSuffix("/") +
       configuration.get[String]("urls.accounting-frontend.context-path")
-
-  val managementHomeUrl: String =
-    s"$managementFrontendUrl/home"
-
-  val viewClientsUrl: String =
-    s"$managementFrontendUrl/view/clients"
-
-  def organisationHomeUrl(journeyId: String): String =
-    withJourneyId(managementHomeUrl, journeyId)
-
-  def selectedClientUrl(journeyId: String): String =
-    withJourneyId(s"$managementFrontendUrl/selectclient", journeyId)
 
   def findPaymentUrl(journeyId: String): String =
     withJourneyId(s"$accountingFrontendUrl/find-your-payment", journeyId)

@@ -66,8 +66,8 @@ class IndexController @Inject() (
       }
     }
   }
-
-  def startOrganisationJourney(): Action[AnyContent] =
+//todo this is not needed when the journey should be already started when logging in as a organisation. Will need to be removed when the Home page is developed
+  def startOrganisationJourney(): Action[AnyContent]            =
     identify.async { implicit request =>
       if (request.irAgentReference.nonEmpty) {
         Future.successful(
