@@ -34,5 +34,5 @@ GET         /download-client-list                                               
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference                                         controllers.manageClient.ConfirmClientReferenceController.onPageLoad(updatedRef: String)
 POST        /view-clients/client-name/manage-your-client-reference/confirm-client-reference                                         controllers.manageClient.ConfirmClientReferenceController.onSubmit()
 
-GET        /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad()
-POST       /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit()
+GET        /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
+POST       /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit(journeyId : Option[String] ?= None)

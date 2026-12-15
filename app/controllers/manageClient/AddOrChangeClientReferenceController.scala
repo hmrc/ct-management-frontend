@@ -18,7 +18,7 @@ package controllers.manageClient
 
 import controllers.actions.*
 import forms.AddOrChangeClientReferenceFormProvider
-import models.manageClient.ClientList
+import pages.AddOrChangeClientReferencePage
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -37,41 +37,64 @@ class AddOrChangeClientReferenceController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  // TODO pull client from session repo rather than hardcode where needed and delete this val
-  val client: ClientList = ClientList(
-    utr = "1111444444",
-    companyRegNo = Some("reg no"),
-    companyName = "Company Name LTD",
-    agentOwnRef = Some("agent own ref for client")
-  )
-  val form: Form[String] = formProvider(client.utr)
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient { implicit request =>
 
-  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
-    // TODO use prepared form once session repository is in place to pass to the view
-//      val preparedForm = request.userAnswers.get(AddOrChangeClientReferencePage) match {
-//        case None => form
-//        case Some(value) => form.fill(value)
-//      }
+    val selectedClient = for {
+      id      <- journeyId
+      utr     <- request.utr
+      journey <- request.userAnswers.journeyAnswers(id)
+    } yield (id, utr, journey)
 
-    Ok(view(formProvider.apply(client.utr)))
+    selectedClient match {
+      case Some(id, utr, journey) =>
+        println(s" UTR $utr")
+        val form: Form[String] = formProvider(utr)
+        val preparedForm  = journey.get(AddOrChangeClientReferencePage) match {
+          case None => form
+          case Some(value) => form.fill(value)
+        }
+        Ok(view(preparedForm))
+
+      case None =>
+        Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad()
+        )
+    }
   }
 
-  def onSubmit(): Action[AnyContent] = ctActions.authorised.async { implicit request =>
+  def onSubmit(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient.async { implicit request =>
 
     implicit val messages: Messages = messagesApi.preferred(request)
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
-        value =>
-          // TODO use commented code to update session with value once in place
-//            for {
-//              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
-//              _ <- sessionRepository.set(updatedAnswers)
-//            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
-          Future.successful(
-            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value))
+
+    val selectedClient = for {
+      id <- journeyId
+      utr <- request.utr
+      journey <- request.userAnswers.journeyAnswers(id)
+    } yield (id, utr, journey)
+
+    selectedClient match {
+      case Some(id, utr, journey) =>
+        val form: Form[String] = formProvider(utr)
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
+            value =>
+              // TODO use commented code to update session with value once in place
+              //            for {
+              //              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
+              //              _ <- sessionRepository.set(updatedAnswers)
+              //            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
+              Future.successful(Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value)))
           )
-      )
+
+      case None =>
+        println("case None")
+        Future.successful(Redirect(
+          controllers.routes.JourneyRecoveryController.onPageLoad()
+        ))
+
+    }
+
   }
 }
