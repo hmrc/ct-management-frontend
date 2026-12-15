@@ -40,44 +40,52 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
   private val application = applicationBuilder().build()
-  private val cc          = application.injector.instanceOf[MessagesControllerComponents]
-  private val view        = application.injector.instanceOf[ClientDeletedView]
+
+  private val cc =
+    application.injector.instanceOf[MessagesControllerComponents]
+
+  private val view =
+    application.injector.instanceOf[ClientDeletedView]
 
   private val journeyId = "tab-1"
 
   private val request = FakeRequest(
-    GET,
+    "GET",
     s"/?journeyId=$journeyId"
   )
 
-  private val withUtr = UserAnswers(
-    id = "test-user-id",
-    journeys = Map(
-      journeyId -> JourneyAnswers(
-        answers = Json.obj(
-          "AgentSelectedClient" -> Json.toJson(
-            ClientList(
-              utr = "1234567890",
-              companyRegNo = None,
-              companyName = "Test Company Ltd",
-              agentOwnRef = None
+  private def answersWithClient(
+    companyName: String
+  ): UserAnswers =
+    UserAnswers(
+      id = "test-user-id",
+      journeys = Map(
+        journeyId -> JourneyAnswers(
+          answers = Json.obj(
+            "AgentSelectedClient" -> Json.toJson(
+              ClientList(
+                utr = "1234567890",
+                companyRegNo = None,
+                companyName = companyName,
+                agentOwnRef = None
+              )
             )
           )
         )
       )
     )
-  )
 
-  private val noUtr = UserAnswers("test-user-id")
+  private val withUtr =
+    answersWithClient("ACY-001")
+
+  private val noUtr =
+    UserAnswers("test-user-id")
 
   private val clientFound: Future[HasClient] =
     Future.successful(HasClient(status = true))
 
   private val clientNotFound: Future[HasClient] =
     Future.successful(HasClient(status = false))
-
-  private val unauthorisedUrl =
-    controllers.routes.UnauthorisedController.onPageLoad().url
 
   private val journeyRecoveryUrl =
     controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -88,9 +96,9 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
     hasClient: Future[HasClient] = clientFound
   ) = {
 
-    val repo = mock[SessionManagementService]
+    val sessionService = mock[SessionManagementService]
 
-    when(repo.get(any[String]()))
+    when(sessionService.get(any[String]()))
       .thenReturn(Future.successful(answers))
 
     val hasClientService = mock[HasClientService]
@@ -104,7 +112,7 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
         new StubIdentifierAction(
           irAgentReference = if (isAgent) Some("ABC123") else None
         ),
-        new DataRetrievalActionImpl(repo),
+        new DataRetrievalActionImpl(sessionService),
         new DataRequiredActionImpl(),
         new AgentClientOrgAuthorisationGuard(hasClientService)
       ),
@@ -119,7 +127,7 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
       "must return OK and show the client identifier for a GET" in {
 
         val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY-001")(request)
+          .onPageLoad(Some(journeyId))(request)
 
         val page = contentAsString(result)
 
@@ -127,67 +135,62 @@ class ClientDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar 
 
         page must include("Client deleted")
         page must include("You have deleted the client ACY-001")
-        page must include("It may take up to 4 days for the change to appear.")
+        page must include(
+          "It may take up to 4 days for the change to appear."
+        )
         page must include("View clients")
       }
 
       "must HTML-escape the client identifier" in {
 
-        val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY & Co")(request)
+        val result = controllerFor(
+          isAgent = true,
+          answers = Some(answersWithClient("ACY & Co"))
+        ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual OK
-
         contentAsString(result) must include("ACY &amp; Co")
       }
-    }
 
-    "client authorisation guard" - {
-
-      "must redirect to unauthorised when the UTR is not associated with the client" in {
+      "must return OK when the client is no longer associated with the agent" in {
 
         val result = controllerFor(
           isAgent = true,
           hasClient = clientNotFound
-        ).onPageLoad("ACY-001")(request)
+        ).onPageLoad(Some(journeyId))(request)
 
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual unauthorisedUrl
+        status(result) mustEqual OK
       }
 
-      "must redirect to unauthorised when there is no UTR in the session" in {
+      "must redirect to journey recovery when there is no selected client" in {
 
         val result = controllerFor(
           isAgent = true,
           answers = Some(noUtr)
-        ).onPageLoad("ACY-001")(request)
+        ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual unauthorisedUrl
-      }
-
-      "must redirect to journey recovery when the has-client call fails" in {
-
-        val result = controllerFor(
-          isAgent = true,
-          hasClient = Future.failed(new RuntimeException("upstream"))
-        ).onPageLoad("ACY-001")(request)
-
-        status(result) mustEqual SEE_OTHER
-
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
 
-      "must redirect to unauthorised when the journey ID is missing" in {
+      "must redirect to journey recovery when the journey does not exist" in {
 
         val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY-001")(FakeRequest())
+          .onPageLoad(Some("unknown-journey"))(
+            FakeRequest("GET", "/?journeyId=unknown-journey")
+          )
 
         status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
+      }
 
-        redirectLocation(result).value mustEqual unauthorisedUrl
+      "must redirect to journey recovery when the journey ID is missing" in {
+
+        val result = controllerFor(isAgent = true)
+          .onPageLoad(None)(FakeRequest())
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
     }
   }

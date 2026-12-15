@@ -22,13 +22,25 @@ import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 
 object PageBreadcrumbs {
 
-  def clientDeleted(implicit messages: Messages): Breadcrumbs =
-    // TODO: Add hrefs
+  def clientDeleted(journeyId: String)(implicit messages: Messages): Breadcrumbs =
     Breadcrumbs(
       items = Seq(
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.home")), href = Some("/")),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.clientList")), href = Some("/clients/client-list")),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.ViewClients")), href = Some("/clients/view-clients"))
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some(
+            controllers.manageClient.routes.AllClientsController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        )
       )
     )
 

@@ -17,7 +17,7 @@
 package controllers.manageClient
 
 import controllers.actions.*
-//import pages.manageClient.DeletedClientListPage
+import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -31,15 +31,24 @@ class ClientDeleteConfirmationController @Inject() (
   view: ClientDeletedView
 ) extends FrontendBaseController
     with I18nSupport {
-  // TODO the clientId needs to be taken from session last deleted client
-  def onPageLoad(clientId: String): Action[AnyContent] =
-    ctActions.authorised { implicit request =>
-      Ok(view(clientId.trim))
-      // TODO the clientRef needs to be taken from session last deleted client reference deletedClient.id
-      /* request.userAnswers.get(DeletedClientListPage) match {
-        case Some(deletedClient) => Ok(view(deletedClient.id.trim))
-        case None => Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }*/
 
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] =
+    ctActions.agentSession { implicit request =>
+
+      val selectedClient = for {
+        id      <- journeyId
+        journey <- request.userAnswers.journeyAnswers(id)
+        client  <- journey.get(AgentSelectedClientPage)
+      } yield (id, client)
+
+      selectedClient match {
+        case Some((id, client)) =>
+          Ok(view(client.companyName, id))
+
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
     }
 }
