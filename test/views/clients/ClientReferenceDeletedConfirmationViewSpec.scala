@@ -24,6 +24,7 @@ import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
 import views.html.manageClient.ClientReferenceDeletedConfirmationView
 import play.api.test.Helpers.GET
+import scala.jdk.CollectionConverters.*
 
 class ClientReferenceDeletedConfirmationViewSpec extends SpecBase {
 
@@ -46,7 +47,9 @@ class ClientReferenceDeletedConfirmationViewSpec extends SpecBase {
   private val clientId = "ACY-001"
 
   private val clientListUrl =
-    s"/view-clientLists?journeyId=$journeyId"
+    controllers.manageClient.routes.AllClientsController
+      .onPageLoad(Some(journeyId))
+      .url
 
   def render(id: String): Document =
     Jsoup.parse(view(id, journeyId)(request, messages).toString)
@@ -93,10 +96,12 @@ class ClientReferenceDeletedConfirmationViewSpec extends SpecBase {
 
     "render a link back to the client list with the journey ID" in {
       val link = render(clientId)
-        .select(s"""a[href="$clientListUrl"]""")
+        .select("a")
+        .asScala
+        .find(_.text() == messages("clientRefDeleted.backToClients"))
+        .value
 
-      link.size() mustBe 1
-      link.text() mustBe messages("clientRefDeleted.backToClients")
+      link.attr("href") mustEqual clientListUrl
     }
 
     "escape the client id" in {
