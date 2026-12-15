@@ -33,7 +33,7 @@
 @(clientRef: String, journeyId: String)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = messages("clientRefDeleted.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefDeleted)){
+  breadcrumbs = Some(PageBreadcrumbs.clientRefDeleted(journeyId))){
 
   @govukPanel(Panel(
     title = Text(messages("clientRefDeleted.heading")),
@@ -44,7 +44,7 @@
   @*TODO: update correct hrefs*@
   @link(
     messages("clientRefDeleted.backToClients"),
-    s"/view-clientLists?journeyId=$journeyId",
+    controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)).url,
     true,
     false,
     "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
