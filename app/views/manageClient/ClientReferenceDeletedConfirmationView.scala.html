@@ -15,7 +15,7 @@
  *@
 
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.{HtmlContent, Text}
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.panel.Panel
 @import viewmodels.PageBreadcrumbs
 @import views.html.components.*
@@ -30,21 +30,21 @@
   govukBreadcrumbs: GovukBreadcrumbs
 )
 
-@(clientId: String)(implicit request: Request[_], messages: Messages)
+@(clientRef: String, journeyId: String)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = messages("clientRefDeleted.title"),
   breadcrumbs = Some(PageBreadcrumbs.clientRefDeleted)){
 
   @govukPanel(Panel(
     title = Text(messages("clientRefDeleted.heading")),
-    content = Text(messages("clientRefDeleted.panel.body", clientId))
+    content = Text(messages("clientRefDeleted.panel.body", clientRef))
   ))
   @h2(messages("clientRefDeleted.whatHappensNext"))
   @paragraph(messages("clientRefDeleted.delay"))
   @*TODO: update correct hrefs*@
   @link(
     messages("clientRefDeleted.backToClients"),
-    "/clients/clientList",
+    s"/view-clientLists?journeyId=$journeyId",
     true,
     false,
     "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
