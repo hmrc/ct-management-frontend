@@ -89,7 +89,7 @@ class AddOrChangeClientReferenceControllerSpec extends SpecBase with MockitoSuga
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad("answer").url
+            controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(Some("answer")).url
         }
       }
 

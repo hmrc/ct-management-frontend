@@ -28,11 +28,11 @@
 )
 
 
-@(list: SummaryList)(implicit request: Request[_], messages: Messages)
+@(list: SummaryList, journeyId: String)(implicit request: Request[_], messages: Messages)
 
 
 @layout(pageTitle = titleNoForm(messages("confirmClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)) {
-    @formHelper(action = controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit()) {
+  @formHelper(action = controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit(Some(journeyId))) {
         @h1(messages("confirmClientReference.heading"))
 
         @govukSummaryList(list)

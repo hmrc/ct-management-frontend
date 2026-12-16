@@ -29,65 +29,72 @@ import play.api.test.Helpers.*
 import services.agentValidation.HasClientService
 import models.manageClient.ClientList
 import models.session.JourneyAnswers
+import org.scalactic.Prettifier.default
+import pages.AddOrChangeClientReferencePage
 import play.api.libs.json.Json
+
 import scala.concurrent.Future
 
 class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private val updatedRef = "newRef"
+  private val journeyId  = "tab-1"
 
-  // must match the hardcoded client in the controller until the session lookup replaces it
   private val client: ClientList = ClientList(
-    utr = "123456789",
+    utr = "1234567890",
     companyRegNo = Some("reg no"),
     companyName = "Company Name LTD",
     agentOwnRef = Some("agent own ref for client")
   )
 
-  private val journeyId = "tab-1"
+  private val journey = JourneyAnswers(
+    answers = Json.obj(
+      "AgentSelectedClient" -> Json.toJson(client)
+    )
+  ).set(AddOrChangeClientReferencePage, updatedRef).get
 
   private val withUtr = UserAnswers(
     id = "test-user-id",
     journeys = Map(
-      journeyId -> JourneyAnswers(
-        answers = Json.obj(
-          "AgentSelectedClient" -> Json.toJson(
-            ClientList(
-              utr = "1234567890",
-              companyRegNo = None,
-              companyName = "Test Company Ltd",
-              agentOwnRef = None
-            )
-          )
-        )
-      )
+      journeyId -> journey
     )
   )
 
-  private def agentApplication = {
+  private def agentApplication(
+    answers: UserAnswers = withUtr
+  ) = {
     val hasClientService = mock[HasClientService]
+
     when(hasClientService.getHasClient(any())(any()))
       .thenReturn(Future.successful(HasClient(status = true)))
 
     applicationBuilder(
-      userAnswers = Some(withUtr),
+      userAnswers = Some(answers),
       identifier = classOf[FakeAgentIdentifierAction]
-    ).overrides(bind[HasClientService].toInstance(hasClientService))
-      .build()
+    ).overrides(
+      bind[HasClientService].toInstance(hasClientService)
+    ).build()
   }
 
   private lazy val onPageLoadUrl =
-    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url
+    controllers.manageClient.routes.ConfirmClientReferenceController
+      .onPageLoad(Some(journeyId))
+      .url
 
   private lazy val onSubmitUrl =
-    controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit().url
+    controllers.manageClient.routes.ConfirmClientReferenceController
+      .onSubmit(Some(journeyId))
+      .url
+
+  private val journeyRecoveryUrl =
+    controllers.routes.JourneyRecoveryController.onPageLoad().url
 
   "ConfirmClientReferenceController" - {
 
     "onPageLoad" - {
 
       "must return OK and the correct view for a GET" in {
-        val application = agentApplication
+        val application = agentApplication()
 
         running(application) {
           val request = FakeRequest(GET, onPageLoadUrl)
@@ -100,22 +107,69 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
           page must include(updatedRef)
         }
       }
+
+      "must redirect to journey recovery when the updated reference is missing" in {
+        val answers = UserAnswers(
+          id = "test-user-id",
+          journeys = Map(
+            journeyId -> JourneyAnswers(
+              answers = Json.obj(
+                "AgentSelectedClient" -> Json.toJson(client)
+              )
+            )
+          )
+        )
+
+        val application = agentApplication(answers)
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadUrl)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual journeyRecoveryUrl
+        }
+      }
     }
 
     "onSubmit" - {
 
       "must redirect to the ClientReferenceUpdated page for a POST" in {
-        val application = agentApplication
+        val application = agentApplication()
 
         running(application) {
           val request = FakeRequest(POST, onSubmitUrl)
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
+
           redirectLocation(result).value mustEqual
             controllers.manageClient.routes.ClientReferenceUpdatedController
-              .onPageLoad(client.companyName)
+              .onPageLoad(journeyId)
               .url
+        }
+      }
+
+      "must redirect to journey recovery when the updated reference is missing" in {
+        val answers = UserAnswers(
+          id = "test-user-id",
+          journeys = Map(
+            journeyId -> JourneyAnswers(
+              answers = Json.obj(
+                "AgentSelectedClient" -> Json.toJson(client)
+              )
+            )
+          )
+        )
+
+        val application = agentApplication(answers)
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitUrl)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual journeyRecoveryUrl
         }
       }
     }
