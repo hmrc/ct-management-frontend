@@ -30,14 +30,14 @@
   govukBreadcrumbs: GovukBreadcrumbs
 )
 
-@(clientRef: String, journeyId: String)(implicit request: Request[?], messages: Messages)
+@(clientCompanyName: String, journeyId: String)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = messages("clientRefDeleted.title"),
   breadcrumbs = Some(PageBreadcrumbs.clientRefDeleted(journeyId))){
 
   @govukPanel(Panel(
     title = Text(messages("clientRefDeleted.heading")),
-    content = Text(messages("clientRefDeleted.panel.body", clientRef))
+    content = Text(messages("clientRefDeleted.panel.body", clientCompanyName))
   ))
   @h2(messages("clientRefDeleted.whatHappensNext"))
   @paragraph(messages("clientRefDeleted.delay"))

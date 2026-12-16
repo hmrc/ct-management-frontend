@@ -43,7 +43,7 @@ class ClientReferenceDeleteConfirmationController @Inject() (
 
       selectedClient match {
         case Some((id, client)) =>
-          Ok(view(client.agentOwnRef.getOrElse(""), id))
+          Ok(view(client.companyName, id))
 
         case None =>
           Redirect(

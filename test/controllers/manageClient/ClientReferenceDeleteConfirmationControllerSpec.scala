@@ -50,7 +50,8 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
   )
 
   private def answersWithClientReference(
-    agentOwnRef: Option[String]
+    agentOwnRef: Option[String],
+    companyName: String = "Test Company Ltd"
   ): UserAnswers =
     UserAnswers(
       id = "test-user-id",
@@ -61,7 +62,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
               ClientList(
                 utr = "1234567890",
                 companyRegNo = None,
-                companyName = "Test Company Ltd",
+                companyName = companyName,
                 agentOwnRef = agentOwnRef
               )
             )
@@ -120,7 +121,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
 
     "when the user is an agent" - {
 
-      "must return OK and show the client reference for a GET" in {
+      "must return OK and show the company name for a GET" in {
         val result = controllerFor(isAgent = true)
           .onPageLoad(Some(journeyId))(request)
 
@@ -128,24 +129,27 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
 
         status(result) mustEqual OK
         page must include("Client reference deleted")
-        page must include("You have deleted the client reference for ACY-001")
+        page must include("You have deleted the client reference for Test Company Ltd")
         page must include("It may take up to 1 day for the change to appear.")
         page must include("View clients")
       }
 
-      "must HTML-escape the client reference" in {
+      "must HTML-escape the company name" in {
         val result = controllerFor(
           isAgent = true,
           answers = Some(
-            answersWithClientReference(Some("ACY & Co"))
+            answersWithClientReference(
+              agentOwnRef = Some("ACY-001"),
+              companyName = "Test & Co"
+            )
           )
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual OK
-        contentAsString(result) must include("ACY &amp; Co")
+        contentAsString(result) must include("Test &amp; Co")
       }
 
-      "must return OK when the client reference is not defined" in {
+      "must return OK and show the company name when the client reference is not defined" in {
         val result = controllerFor(
           isAgent = true,
           answers = Some(answersWithClientReference(None))
@@ -153,6 +157,9 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
 
         status(result) mustEqual OK
         contentAsString(result) must include("Client reference deleted")
+        contentAsString(result) must include(
+          "You have deleted the client reference for Test Company Ltd"
+        )
       }
 
       "must redirect to journey recovery when the journey parameter is missing" in {
