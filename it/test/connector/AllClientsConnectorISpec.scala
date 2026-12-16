@@ -17,7 +17,7 @@
 package connector
 
 import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, get, stubFor, urlEqualTo}
-import connector.manageClient.AllClientsConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.{AllClients, ClientList}
 import org.scalatest.BeforeAndAfterEach
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}

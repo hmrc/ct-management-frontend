@@ -37,22 +37,25 @@
         <th scope="col" class="govuk-table__header">@messages("allClients.utr")</th>
         <th scope="col" class="govuk-table__header">@messages("allClients.companyRegNo")</th>
         <th scope="col" class="govuk-table__header">@messages("allClients.agentOwnRef")</th>
+        <th scope="col" class="govuk-table__header">Action</th>
       </tr>
       </thead>
       <tbody class="govuk-table__body">
       @for(client <- clients) {
         <tr class="govuk-table__row">
           <td class="govuk-table__cell">
-            <a href="@controllers.manageClient.routes.AllClientsController.selectClient(journeyId,client.utr)">
+            <a href="@controllers.manageClient.routes.AllClientsController.selectClient(journeyId, client.utr, Some(false))">
               @client.companyName
             </a>
-
-
-
           </td>
           <td class="govuk-table__cell">@client.utr</td>
           <td class="govuk-table__cell">@client.companyRegNo.getOrElse("")</td>
           <td class="govuk-table__cell">@client.agentOwnRef.getOrElse("")</td>
+          <td class="govuk-table__cell">
+              <a href="@controllers.manageClient.routes.AllClientsController.selectClient(journeyId, client.utr, Some(true))">
+              Delete
+              </a>
+          </td>
         </tr>
       }
       </tbody>

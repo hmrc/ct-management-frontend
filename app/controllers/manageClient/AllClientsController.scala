@@ -45,7 +45,8 @@ class AllClientsController @Inject() (
 
   def selectClient(
     journeyId: Option[String],
-    utr: String
+    utr: String,
+    isDelete: Option[Boolean]
   ): Action[AnyContent] =
     ctActions.agentSession.async { implicit request =>
       request.userAnswers.clientLists.find(_.utr == utr) match {
@@ -76,6 +77,9 @@ class AllClientsController @Inject() (
           }
 
           journey.map {
+            case Some(id) if isDelete.contains(true) =>
+              Redirect(routes.DeleteClientController.onPageLoad(Some(id)))
+
             case Some(id) =>
               Redirect(routes.ViewClientController.onPageLoad(Some(id)))
 

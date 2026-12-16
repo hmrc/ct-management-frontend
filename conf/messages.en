@@ -25,6 +25,11 @@ timeout.message = For security reasons, you will be signed out of this service i
 timeout.keepAlive = Stay signed in
 timeout.signOut = Sign out
 
+systemError.title       = Sorry, there is a problem with this service
+systemError.heading     = Sorry, there is a problem with this service
+systemError.paragraph1  = Try again later or contact the
+systemError.link        = HMRC Online Services Helpdesk
+
 error.title.prefix = Error:
 error.prefix = Error
 error.summary.title = There is a problem
@@ -104,3 +109,8 @@ addOrChangeClientReference.error.length = The client reference you have entered 
 addOrChangeClientReference.error.utrMatch = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.checkYourAnswersLabel = Client reference
+
+
+manageClient.deleteClient.title = Delete client
+manageClient.deleteClient.heading = Delete client({0})?
+manageClient.deleteClient.error.required = Confirm if you want to Delete Agent {0}

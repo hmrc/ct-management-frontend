@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package connector.manageClient
+package connectors.manageClient
 
 import models.manageClient.AllClients
 import play.api.Logging

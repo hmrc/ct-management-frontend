@@ -23,13 +23,15 @@
         href: String,
         isLink: Boolean,
         isNewTab: Boolean = false,
-        extraClasses: String = emptyString
+        prefixTextKey: String = emptyString,
+        extraClasses: String = emptyString,
+        linkFullStop: Boolean = false
 )
 
 @if(isLink) {
     <a href="@href" class="govuk-link @extraClasses" @if(isNewTab) {
         rel="noreferrer noopener" target="_blank"}>
-    @text</a>
+    @text</a>@if(linkFullStop){.}
 } else {
     <span class="@extraClasses">@text</span>
 }
