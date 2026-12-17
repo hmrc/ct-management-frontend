@@ -16,15 +16,15 @@
 
 package connector.manageClient
 
-import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, get, stubFor, urlEqualTo}
+import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, delete, stubFor, urlEqualTo}
 import com.github.tomakehurst.wiremock.http.Fault
 import connectors.manageClient.DeleteClientConnector
 import models.manageClient.DeleteClientStatus
-import org.scalatest.{BeforeAndAfterEach, EitherValues}
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-import play.api.http.Status.{BAD_REQUEST, CONFLICT, FORBIDDEN, INTERNAL_SERVER_ERROR, NOT_FOUND, OK}
+import org.scalatest.{BeforeAndAfterEach, EitherValues}
+import play.api.http.Status.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import utils.ApplicationWithWiremock
 
@@ -46,7 +46,7 @@ class DeleteClientConnectorISpec
 
     "return Right(DeleteClientStatus) when client delete operation succeeds" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -70,7 +70,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(UpstreamErrorResponse) when client delete operation returns 403 FORBIDDEN" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(FORBIDDEN)
@@ -95,7 +95,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(UpstreamErrorResponse) when client delete operation returns 409 CONFLICT" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(CONFLICT)
@@ -121,7 +121,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(UpstreamErrorResponse) when client delete operation returns 404 NOT_FOUND" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(NOT_FOUND)
@@ -144,7 +144,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(UpstreamErrorResponse) when client delete operation returns 400 BAD_REQUEST" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(BAD_REQUEST)
@@ -167,7 +167,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(UpstreamErrorResponse) when client delete operation returns 500" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(INTERNAL_SERVER_ERROR)
@@ -190,7 +190,7 @@ class DeleteClientConnectorISpec
     }
     "return Left(Exception) when client delete operation returns 500" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(
             aResponse()
               .withStatus(INTERNAL_SERVER_ERROR)
@@ -214,7 +214,7 @@ class DeleteClientConnectorISpec
 
     "fail with a RuntimeException when the connection is dropped" in {
       stubFor(
-        get(urlEqualTo(url("1234")))
+        delete(urlEqualTo(url("1234")))
           .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER))
       )
 

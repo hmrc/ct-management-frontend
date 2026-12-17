@@ -51,7 +51,7 @@ class DeleteClientController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentSession.async { implicit request =>
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient.async { implicit request =>
     getJourneyAnswers(journeyId) match {
       case Left(error)                      =>
         logger.error(s"Error in JourneyId: ${error.message}")
@@ -70,7 +70,7 @@ class DeleteClientController @Inject() (
     }
   }
 
-  def onSubmit(journeyId: Option[String]): Action[AnyContent] = ctActions.agentSession.async { implicit request =>
+  def onSubmit(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient.async { implicit request =>
     getJourneyAnswers(journeyId) match {
       case Left(error) =>
         logger.error(s"Error in JourneyId: ${error.message}")
@@ -117,7 +117,9 @@ class DeleteClientController @Inject() (
           logger.info(s"Client Deleted successfully")
           for {
             _ <- sessionRepository.setJourneyAnswer(request.userId, journeyId, DeleteClientPage, true)
-          } yield Redirect(controllers.manageClient.routes.ClientDeleteConfirmationController.onPageLoad(utr))
+          } yield Redirect(
+            controllers.manageClient.routes.ClientDeleteConfirmationController.onPageLoad(utr)
+          ) // TODO Refactor this to return client Name instead
 
         case Left(error) if error.statusCode == FORBIDDEN =>
           logger.error(s"No access to client: ${error.message}")

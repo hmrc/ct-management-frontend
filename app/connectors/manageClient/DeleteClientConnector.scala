@@ -36,10 +36,10 @@ class DeleteClientConnector @Inject() (http: HttpClientV2, config: ServicesConfi
     hc: HeaderCarrier
   ): Future[Either[UpstreamErrorResponse, DeleteClientStatus]] = {
     val baseUrl  = config.baseUrl("corporation-tax")
-    val url: URL = url"$baseUrl/corporation-tax/remove-client/$utr"
+    val url: URL = url"$baseUrl/corporation-tax/remove-client-by-utr/$utr"
 
     http
-      .get(url)
+      .delete(url)
       .execute[Either[UpstreamErrorResponse, DeleteClientStatus]]
       .recover { case ex: Throwable =>
         logger.error(

@@ -45,7 +45,7 @@ class HasClientService @Inject() (
 
   /** These UTRs 8754000131,8754000038 and 1543423743 return false values
     */
-  def getHasClient(utr: Long): Future[HasClient] =
+  private def getHasClient(utr: Long): Future[HasClient] =
     utr match {
       case 8901324101L => Future.successful(HasClient(true))
       case 8754000131L => Future.successful(HasClient(false))

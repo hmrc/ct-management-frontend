@@ -18,6 +18,7 @@ package base
 
 import controllers.actions.*
 import models.UserAnswers
+import models.agentValidation.HasClient
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
@@ -32,6 +33,7 @@ import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import services.agentValidation.HasClientService
 import services.session.SessionManagementService
+import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.Future
 
@@ -84,6 +86,7 @@ trait SpecBase
   ): GuiceApplicationBuilder = {
 
     when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
+    when(hasClientService.getHasClient(any[Option[Long]]())(any[HeaderCarrier])).thenReturn(Future.successful(HasClient(true)))
     new GuiceApplicationBuilder()
       .overrides(
         bind[IdentifierAction].toInstance(
