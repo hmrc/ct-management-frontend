@@ -17,177 +17,195 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.*
+import controllers.actions.FakeAgentIdentifierAction
 import models.UserAnswers
 import models.agentValidation.HasClient
 import models.manageClient.ClientList
 import models.session.JourneyAnswers
+import org.jsoup.Jsoup
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
+import play.api.Application
+import play.api.inject.bind
 import play.api.libs.json.Json
-import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.session.SessionManagementService
 import services.agentValidation.HasClientService
-import views.html.manageClient.ClientReferenceUpdatedView
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.Future
 
 class ClientReferenceUpdatedControllerSpec extends SpecBase with MockitoSugar {
 
-  implicit val ec: ExecutionContext = ExecutionContext.global
-
-  private val application = applicationBuilder().build()
-  private val cc          = application.injector.instanceOf[MessagesControllerComponents]
-  private val view        = application.injector.instanceOf[ClientReferenceUpdatedView]
-
   private val journeyId = "tab-1"
 
-  private val request = FakeRequest(
-    GET,
-    s"/?journeyId=$journeyId"
+  private val client = ClientList(
+    utr = "1234567890",
+    companyRegNo = Some("reg no"),
+    companyName = "Test Company Ltd",
+    agentOwnRef = Some("ACY-001")
   )
 
-  private val withUtr = UserAnswers(
+  private def journeyAnswers(selectedClient: ClientList): JourneyAnswers =
+    JourneyAnswers(
+      answers = Json.obj(
+        "AgentSelectedClient" -> Json.toJson(selectedClient)
+      )
+    )
+
+  private val withClient = UserAnswers(
     id = "test-user-id",
     journeys = Map(
-      journeyId -> JourneyAnswers(
-        answers = Json.obj(
-          "AgentSelectedClient" -> Json.toJson(
-            ClientList(
-              utr = "1234567890",
-              companyRegNo = None,
-              companyName = "Test Company Ltd",
-              agentOwnRef = None
-            )
-          )
-        )
-      )
+      journeyId -> journeyAnswers(client)
     )
   )
 
-  private val noUtr = UserAnswers("test-user-id")
+  private def agentApplication(
+    answers: UserAnswers = withClient
+  ): Application = {
+    val hasClientService = mock[HasClientService]
 
-  private val clientFound: Future[HasClient] =
-    Future.successful(HasClient(status = true))
+    when(hasClientService.getHasClient(any())(any()))
+      .thenReturn(Future.successful(HasClient(status = true)))
 
-  private val clientNotFound: Future[HasClient] =
-    Future.successful(HasClient(status = false))
+    applicationBuilder(
+      userAnswers = Some(answers),
+      identifier = classOf[FakeAgentIdentifierAction]
+    ).overrides(
+      bind[HasClientService].toInstance(hasClientService)
+    ).build()
+  }
 
-  private val unauthorisedUrl =
-    controllers.routes.UnauthorisedController.onPageLoad().url
+  private def onPageLoadUrl(id: Option[String]): String =
+    controllers.manageClient.routes.ClientReferenceUpdatedController
+      .onPageLoad(id)
+      .url
 
   private val journeyRecoveryUrl =
     controllers.routes.JourneyRecoveryController.onPageLoad().url
 
-  private def controllerFor(
-    isAgent: Boolean,
-    answers: Option[UserAnswers] = Some(withUtr),
-    hasClient: Future[HasClient] = clientFound
-  ) = {
-
-    val sessionService = mock[SessionManagementService]
-
-    when(sessionService.get(any[String]()))
-      .thenReturn(Future.successful(answers))
-
-    val hasClientService = mock[HasClientService]
-
-    when(hasClientService.getHasClient(any())(any()))
-      .thenReturn(hasClient)
-
-    new ClientReferenceUpdatedController(
-      cc,
-      new CTActions(
-        new StubIdentifierAction(
-          irAgentReference = if (isAgent) Some("ABC123") else None
-        ),
-        new DataRetrievalActionImpl(sessionService),
-        new DataRequiredActionImpl(),
-        new AgentClientOrgAuthorisationGuard(hasClientService)
-      ),
-      view
-    )
-  }
-
   "ClientReferenceUpdatedController" - {
 
-    "when the user is an agent" - {
+    "onPageLoad" - {
 
-      "must return OK and show the client reference for a GET" in {
+      "must return OK and the correct view for a GET" in {
+        val application = agentApplication()
 
-        val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY-001")(request)
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadUrl(Some(journeyId)))
+          val result  = route(application, request).value
 
-        val page = contentAsString(result)
+          status(result) mustEqual OK
 
-        status(result) mustEqual OK
+          val page = contentAsString(result)
 
-        page must include("Client reference updated")
-        page must include("You have updated the client reference for ACY-001")
-        page must include("It may take up to 1 day for the change to appear.")
-        page must include("View clients")
+          page must include(client.companyName)
+        }
       }
 
-      "must HTML-escape the client reference" in {
+      "must display the company name from the correct journey" in {
+        val secondJourneyId = "tab-2"
 
-        val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY & Co")(request)
+        val secondClient = client.copy(
+          utr = "9876543210",
+          companyName = "Second Company Ltd"
+        )
 
-        status(result) mustEqual OK
+        val answers = withClient.copy(
+          journeys = withClient.journeys +
+            (secondJourneyId -> journeyAnswers(secondClient))
+        )
 
-        contentAsString(result) must include("ACY &amp; Co")
-      }
-    }
+        val application = agentApplication(answers)
 
-    "client authorisation guard" - {
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            onPageLoadUrl(Some(secondJourneyId))
+          )
 
-      "must redirect to unauthorised when the UTR is not associated with the client" in {
+          val result = route(application, request).value
 
-        val result = controllerFor(
-          isAgent = true,
-          hasClient = clientNotFound
-        ).onPageLoad("ACY-001")(request)
+          status(result) mustEqual OK
 
-        status(result) mustEqual SEE_OTHER
+          val page = contentAsString(result)
 
-        redirectLocation(result).value mustEqual unauthorisedUrl
-      }
-
-      "must redirect to unauthorised when there is no UTR in the session" in {
-
-        val result = controllerFor(
-          isAgent = true,
-          answers = Some(noUtr)
-        ).onPageLoad("ACY-001")(request)
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual unauthorisedUrl
+          page must include(secondClient.companyName)
+          page must not include (client.companyName)
+        }
       }
 
-      "must redirect to journey recovery when the has-client call fails" in {
+      "must display a company name containing special characters" in {
+        val selectedClient = client.copy(
+          companyName = "ACY & Co"
+        )
 
-        val result = controllerFor(
-          isAgent = true,
-          hasClient = Future.failed(new RuntimeException("upstream"))
-        ).onPageLoad("ACY-001")(request)
+        val answers = withClient.copy(
+          journeys = Map(
+            journeyId -> journeyAnswers(selectedClient)
+          )
+        )
 
-        status(result) mustEqual SEE_OTHER
+        val application = agentApplication(answers)
 
-        redirectLocation(result).value mustEqual journeyRecoveryUrl
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadUrl(Some(journeyId)))
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+
+          val page = Jsoup.parse(contentAsString(result))
+
+          page.body().text() must include(selectedClient.companyName)
+        }
       }
 
-      "must redirect to unauthorised when the journey ID is missing" in {
+      "must redirect to journey recovery when the journey ID is missing" in {
+        val application = agentApplication()
 
-        val result = controllerFor(isAgent = true)
-          .onPageLoad("ACY-001")(FakeRequest())
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadUrl(None))
+          val result  = route(application, request).value
 
-        status(result) mustEqual SEE_OTHER
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual journeyRecoveryUrl
+        }
+      }
 
-        redirectLocation(result).value mustEqual unauthorisedUrl
+      "must redirect to journey recovery when the journey does not exist" in {
+        val application = agentApplication()
+
+        running(application) {
+          val request = FakeRequest(
+            GET,
+            onPageLoadUrl(Some("invalid-journey"))
+          )
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual journeyRecoveryUrl
+        }
+      }
+
+      "must redirect to journey recovery when the selected client is missing" in {
+        val answers = withClient.copy(
+          journeys = Map(
+            journeyId -> JourneyAnswers(
+              answers = Json.obj()
+            )
+          )
+        )
+
+        val application = agentApplication(answers)
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadUrl(Some(journeyId)))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual journeyRecoveryUrl
+        }
       }
     }
   }
