@@ -20,18 +20,17 @@ import base.SpecBase
 import controllers.actions.FakeAgentIdentifierAction
 import models.UserAnswers
 import models.agentValidation.HasClient
+import models.manageClient.ClientList
+import models.session.JourneyAnswers
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
+import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.agentValidation.HasClientService
-import models.manageClient.ClientList
-import models.session.JourneyAnswers
-import org.scalactic.Prettifier.default
 import pages.AddOrChangeClientReferencePage
-import play.api.libs.json.Json
 
 import scala.concurrent.Future
 
@@ -53,15 +52,24 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
     )
   ).set(AddOrChangeClientReferencePage, updatedRef).get
 
-  private val withUtr = UserAnswers(
+  private val userAnswers = UserAnswers(
     id = "test-user-id",
     journeys = Map(
       journeyId -> journey
     )
   )
 
+  private val answersWithoutClient = UserAnswers(
+    id = "test-user-id",
+    journeys = Map(
+      journeyId -> JourneyAnswers(
+        answers = Json.obj()
+      )
+    )
+  )
+
   private def agentApplication(
-    answers: UserAnswers = withUtr
+    answers: UserAnswers = userAnswers
   ) = {
     val hasClientService = mock[HasClientService]
 
@@ -87,7 +95,9 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
       .url
 
   private val journeyRecoveryUrl =
-    controllers.routes.JourneyRecoveryController.onPageLoad().url
+    controllers.routes.JourneyRecoveryController
+      .onPageLoad()
+      .url
 
   "ConfirmClientReferenceController" - {
 
@@ -104,23 +114,12 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           page must include("Client reference")
           page must include("Edit")
-          page must include(updatedRef)
+          page must include(client.agentOwnRef.value)
         }
       }
 
-      "must redirect to journey recovery when the updated reference is missing" in {
-        val answers = UserAnswers(
-          id = "test-user-id",
-          journeys = Map(
-            journeyId -> JourneyAnswers(
-              answers = Json.obj(
-                "AgentSelectedClient" -> Json.toJson(client)
-              )
-            )
-          )
-        )
-
-        val application = agentApplication(answers)
+      "must redirect to journey recovery when the selected client is missing" in {
+        val application = agentApplication(answersWithoutClient)
 
         running(application) {
           val request = FakeRequest(GET, onPageLoadUrl)
@@ -150,19 +149,8 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must redirect to journey recovery when the updated reference is missing" in {
-        val answers = UserAnswers(
-          id = "test-user-id",
-          journeys = Map(
-            journeyId -> JourneyAnswers(
-              answers = Json.obj(
-                "AgentSelectedClient" -> Json.toJson(client)
-              )
-            )
-          )
-        )
-
-        val application = agentApplication(answers)
+      "must redirect to journey recovery when the selected client is missing" in {
+        val application = agentApplication(answersWithoutClient)
 
         running(application) {
           val request = FakeRequest(POST, onSubmitUrl)

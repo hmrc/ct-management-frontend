@@ -40,17 +40,16 @@ class ConfirmClientReferenceController @Inject() (
     ctActions.agentClient { implicit request =>
 
       val selectedClient = for {
-        id         <- journeyId
-        journey    <- request.userAnswers.journeyAnswers(id)
-        client     <- journey.get(AgentSelectedClientPage)
-        updatedRef <- journey.get(AddOrChangeClientReferencePage)
-      } yield (id, updatedRef)
+        id      <- journeyId
+        journey <- request.userAnswers.journeyAnswers(id)
+        client  <- journey.get(AgentSelectedClientPage)
+      } yield (id, client)
 
       selectedClient match {
-        case Some((id, updatedRef)) =>
+        case Some((id, client)) =>
           val list = SummaryListViewModel(
             rows = Seq(
-              AddOrChangeClientReferenceSummary.row(updatedRef)
+              AddOrChangeClientReferenceSummary.row(client.agentOwnRef.getOrElse(""))
             )
           )
 
