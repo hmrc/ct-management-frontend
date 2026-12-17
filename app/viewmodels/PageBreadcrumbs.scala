@@ -43,6 +43,41 @@ object PageBreadcrumbs {
       )
     )
 
+  def clientRefUpdatedCompleted(journeyId: Option[String])(implicit messages: Messages): Breadcrumbs =
+    Breadcrumbs(
+      items = Seq(
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController.onPageLoad(journeyId).url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some(
+            controllers.manageClient.routes.AllClientsController
+              .onPageLoad(journeyId)
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.clientsName")),
+          href = Some(
+            controllers.manageClient.routes.ViewClientController
+              .onPageLoad(journeyId)
+              .url
+          )
+        )
+        /*     //todo Add the below when its merged
+           BreadcrumbsItem(
+             content = Text(messages("breadcrumbs.manageClient")),
+             href = Some(
+               controllers.manageClient.routes.ManageClientReferenceController
+                 .onPageLoad(journeyId).url
+             )
+           )*/
+      )
+    )
   def clientRefUpdated(implicit messages: Messages): Breadcrumbs =
     // TODO: Add hrefs
     Breadcrumbs(

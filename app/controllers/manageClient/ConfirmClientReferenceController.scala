@@ -57,6 +57,6 @@ class ConfirmClientReferenceController @Inject() (
     // TODO add logic to update BE/DB with new REF when user selects confirm
 
     // TODO will not need to pass client name through path params once session is in place
-    Redirect(controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName))
+    Redirect(controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(None))
   }
 }

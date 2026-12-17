@@ -24,66 +24,103 @@ import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
 import views.html.manageClient.ClientReferenceUpdatedView
 
+import scala.jdk.CollectionConverters.*
+
 class ClientReferenceUpdatedViewSpec extends SpecBase {
 
-  val application: Application         = applicationBuilder().build()
-  val view: ClientReferenceUpdatedView = application.injector.instanceOf[ClientReferenceUpdatedView]
+  val application: Application = applicationBuilder().build()
 
-  implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
-  implicit val messages: Messages       = MessagesImpl(Lang.defaultLang, messagesApi)
+  val view: ClientReferenceUpdatedView =
+    application.injector.instanceOf[ClientReferenceUpdatedView]
+
+  implicit val messagesApi: MessagesApi =
+    application.injector.instanceOf[MessagesApi]
+
+  implicit val messages: Messages =
+    MessagesImpl(Lang.defaultLang, messagesApi)
 
   implicit val request: FakeRequest[_] = FakeRequest()
 
-  private val clientId      = "ACY-001"
-  private val clientListUrl = "/clients/clientList" // TODO placeholder, update when the real route exists
+  private val journeyId   = Some("tab-1")
+  private val companyName = "Test Company Ltd"
 
-  def render(id: String): Document =
-    Jsoup.parse(view(id)(request, messages).toString)
+  private val clientListUrl =
+    controllers.manageClient.routes.AllClientsController
+      .onPageLoad(journeyId)
+      .url
 
-  "ClientDeletedView" - {
+  private def render(name: String = companyName): Document =
+    Jsoup.parse(
+      view(journeyId, name)(request, messages).toString
+    )
+
+  "ClientReferenceUpdatedView" - {
 
     "render the page title" in {
-      val doc = render(clientId)
+      val doc = render()
 
-      doc.title() must include(messages("clientRefUpdated.title"))
+      doc.title() must include(
+        messages("clientRefUpdated.title")
+      )
     }
 
     "render the confirmation heading" in {
-      val doc = render(clientId)
+      val doc = render()
 
-      doc.select("h1").text() must include(messages("clientRefUpdated.heading"))
+      doc.select("h1").text() must include(
+        messages("clientRefUpdated.heading")
+      )
     }
 
-    "render the confirmation message with the client id" in {
-      val doc = render(clientId)
+    "render the confirmation message with the company name" in {
+      val doc = render()
 
-      doc.body().text() must include(messages("clientRefUpdated.panel.body", clientId))
+      doc.body().text() must include(
+        messages("clientRefUpdated.panel.body", companyName)
+      )
     }
 
     "render the what happens next heading" in {
-      val doc = render(clientId)
+      val doc = render()
 
-      doc.select("h2").text() must include(messages("clientRefUpdated.whatHappensNext"))
+      doc.select("h2").text() must include(
+        messages("clientRefUpdated.whatHappensNext")
+      )
     }
 
     "render the delay message" in {
-      val doc = render(clientId)
+      val doc = render()
 
-      doc.body().text() must include(messages("clientRefUpdated.delay"))
+      doc.body().text() must include(
+        messages("clientRefUpdated.delay")
+      )
     }
 
-    "render a link back to the client list" in {
-      val link = render(clientId).select(s"a[href=$clientListUrl]")
+    "render a link back to the client list with the journey ID" in {
+      val links = render()
+        .select("a")
+        .asScala
+        .filter(_.text() == messages("clientRefUpdated.backToClients"))
 
-      link.size() mustBe 1
-      link.text() mustBe messages("clientRefUpdated.backToClients")
+      links.size mustBe 1
+      links.head.attr("href") mustBe clientListUrl
     }
 
-    "escape the client id" in {
-      val doc = render("<script>alert(1)</script>")
+    "render a company name containing special characters" in {
+      val name = "ACY & Co"
+      val doc  = render(name)
+
+      doc.body().text() must include(
+        messages("clientRefUpdated.panel.body", name)
+      )
+    }
+
+    "escape the company name" in {
+      val name = "<script>alert(1)</script>"
+      val doc  = render(name)
 
       doc.select("script").text() mustNot include("alert(1)")
-      doc.body().text() must include("<script>alert(1)</script>")
+      doc.body().text() must include(name)
     }
   }
 }

@@ -23,34 +23,30 @@
 @this(
   layout: templates.Layout,
   govukPanel: GovukPanel,
-  h1: h1,
   h2: h2,
   paragraph: Paragraph,
-  link: Link,
-  govukBreadcrumbs: GovukBreadcrumbs
+  link: Link
 )
 
-@(clientId: String)(implicit request: Request[_], messages: Messages)
+@( journeyId: Option[String],clientCompany: String)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = messages("clientRefUpdated.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)){
-
+@layout(
+  pageTitle = messages("clientRefUpdated.title"),
+  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdatedCompleted(journeyId))
+) {
 
   @govukPanel(Panel(
-    title   = Text(messages("clientRefUpdated.heading")),
-    content = Text(messages("clientRefUpdated.panel.body", clientId))
+    title = Text(messages("clientRefUpdated.heading")),
+    content = Text(messages("clientRefUpdated.panel.body", clientCompany))
   ))
   @h2(messages("clientRefUpdated.whatHappensNext"))
   @paragraph(messages("clientRefUpdated.delay"))
-    @*TODO: update correct hrefs*@
-    @link(
-      messages("clientRefUpdated.backToClients"),
-      "/clients/clientList",
-      true,
-      false,
-      "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
-    )
 
-
-
+  @link(
+    messages("clientRefUpdated.backToClients"),
+    controllers.manageClient.routes.AllClientsController.onPageLoad(journeyId).url,
+    isLink = true,
+    isNewTab = false,
+    extraClasses = "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
+  )
 }
