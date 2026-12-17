@@ -16,17 +16,14 @@
 
 package models
 
-
 sealed trait JourneyAnswersError {
-  def message:String
+  def message: String
 }
 
-case class JourneyIdNotFoundError(value:String) extends JourneyAnswersError {
+case class JourneyIdNotFoundError(value: String) extends JourneyAnswersError {
   val message = s"Cannot find JourneyId for given request: $value"
 }
 
-case class JourneyAnswersNotFoundError(value:String) extends JourneyAnswersError {
+case class JourneyAnswersNotFoundError(value: String) extends JourneyAnswersError {
   val message = s"Cannot find JourneyAnswers for given request: $value"
 }
-
-

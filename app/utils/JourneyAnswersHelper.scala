@@ -21,16 +21,16 @@ import models.session.JourneyAnswers
 import models.{JourneyAnswersError, JourneyAnswersNotFoundError, JourneyIdNotFoundError}
 import play.api.mvc.AnyContent
 
-trait JourneyAnswersHelper {
-  
-  def getJourneyAnswers(journeyId: Option[String])
-                       (implicit request: DataRequest[AnyContent]): Either[JourneyAnswersError, (JourneyAnswers, String)] = {
+object JourneyAnswersHelper {
+
+  def getJourneyAnswers(
+    journeyId: Option[String]
+  )(implicit request: DataRequest[AnyContent]): Either[JourneyAnswersError, (JourneyAnswers, String)] =
     for {
-      journeyId <- journeyId.toRight(JourneyIdNotFoundError(s"journeyId :$journeyId"))
-      journeyAnswers <- request.userAnswers.journeyAnswers(journeyId)
-        .toRight(JourneyAnswersNotFoundError(s"Cannot retrieve JourneyAnswers journeyId : $journeyId"))
-    } yield {
-      (journeyAnswers, journeyId)
-    }
-  }
+      journeyId      <- journeyId.toRight(JourneyIdNotFoundError(s"journeyId:$journeyId"))
+      journeyAnswers <-
+        request.userAnswers
+          .journeyAnswers(journeyId)
+          .toRight(JourneyAnswersNotFoundError(s"Cannot retrieve JourneyAnswers journeyId:$journeyId"))
+    } yield (journeyAnswers, journeyId)
 }

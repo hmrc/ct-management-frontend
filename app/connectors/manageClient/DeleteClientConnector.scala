@@ -28,25 +28,24 @@ import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class DeleteClientConnector @Inject()(http: HttpClientV2, config: ServicesConfig)(implicit
-                                                                                  ec: ExecutionContext
+class DeleteClientConnector @Inject() (http: HttpClientV2, config: ServicesConfig)(implicit
+  ec: ExecutionContext
 ) extends Logging {
 
   def deleteClient(utr: String)(implicit
-                           hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[Either[UpstreamErrorResponse, DeleteClientStatus]] = {
-    val baseUrl = config.baseUrl("corporation-tax")
+    val baseUrl  = config.baseUrl("corporation-tax")
     val url: URL = url"$baseUrl/corporation-tax/remove-client/$utr"
 
     http
       .get(url)
       .execute[Either[UpstreamErrorResponse, DeleteClientStatus]]
-      .recover {
-        case ex: Throwable =>
-          logger.error(
-            s"Exception from BE: $ex"
-          )
-          throw new RuntimeException(ex.getMessage)
+      .recover { case ex: Throwable =>
+        logger.error(
+          s"Exception from BE: $ex"
+        )
+        throw new RuntimeException(ex.getMessage)
       }
   }
 

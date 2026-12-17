@@ -24,14 +24,15 @@ import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import javax.inject.Inject
 import scala.concurrent.Future
 
+class DeleteClientService @Inject() (
+  connector: DeleteClientConnector
+) extends Logging {
 
-class DeleteClientService @Inject()(
-                                     connector: DeleteClientConnector
-                                   ) extends Logging {
-
-  def deleteClient(utr: String)(implicit hc: HeaderCarrier): Future[Either[UpstreamErrorResponse, DeleteClientStatus]] = {
+  def deleteClient(
+    utr: String
+  )(implicit hc: HeaderCarrier): Future[Either[UpstreamErrorResponse, DeleteClientStatus]] = {
     logger.info("Invoking delete operation for the given client ")
     connector.deleteClient(utr)
   }
-  
+
 }

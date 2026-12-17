@@ -15,6 +15,7 @@
  *@
 
 @import viewmodels.LegendSize.Large
+@import uk.gov.hmrc.hmrcfrontend.views.html.components.{HmrcPageHeading, PageHeading}
 @import views.html.components._
 @import viewmodels.PageBreadcrumbs
 
@@ -24,8 +25,8 @@
         formHelper: FormWithCSRF,
         govukErrorSummary: GovukErrorSummary,
         govukRadios: GovukRadios,
-        govukButton: GovukButton,
-        caption: Caption
+        hmrcPageHeading: HmrcPageHeading,
+        govukButton: GovukButton
 )
 @(
         form: Form[_],
@@ -46,10 +47,15 @@
                 @govukErrorSummary(ErrorSummaryViewModel(form))
             }
 
+            @hmrcPageHeading(PageHeading(
+                text           = messages("manageClient.deleteClient.heading", clientName),
+                headingClasses = Some("govuk-heading-l")
+            ))
+
             @govukRadios(
                 RadiosViewModel(
                     field = form("value"),
-                    legend = LegendViewModel(messages("manageClient.deleteClient.heading", clientName)).asPageHeading(size = Large),
+                    legend = Legend(),
                     items = Seq(
                         RadioItem(
                             value = Some("true"),

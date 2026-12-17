@@ -29,21 +29,21 @@ object RemoveClient extends Enumerable.Implicits {
   case object No extends WithName("false") with RemoveClient
 
   val values: Seq[RemoveClient] = Seq(
-    Yes, No
+    Yes,
+    No
   )
 
-  def options(implicit messages: Messages): Seq[RadioItem] = values.zipWithIndex.map {
-    case (value, index) =>
-      RadioItem(
-        content = Text(
-          value match {
-            case Yes => messages("site.yes")
-            case No => messages("site.no")
-          }
-        ),
-        value   = Some(value.toString),
-        id      = Some(s"value_$index")
-      )
+  def options(implicit messages: Messages): Seq[RadioItem] = values.zipWithIndex.map { case (value, index) =>
+    RadioItem(
+      content = Text(
+        value match {
+          case Yes => messages("site.yes")
+          case No  => messages("site.no")
+        }
+      ),
+      value = Some(value.toString),
+      id = Some(s"value_$index")
+    )
   }
 
   implicit val enumerable: Enumerable[RemoveClient] =
