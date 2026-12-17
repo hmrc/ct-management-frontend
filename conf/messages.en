@@ -104,3 +104,7 @@ addOrChangeClientReference.error.length = The client reference you have entered 
 addOrChangeClientReference.error.utrMatch = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.checkYourAnswersLabel = Client reference
+
+deleteClientReference.title=Manage your client reference – View Corporation Tax – GOV.UK
+deleteClientReference.heading=Delete client reference ({0})?
+deleteClientReference.error.radio = Please select an option

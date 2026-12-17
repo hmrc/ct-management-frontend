@@ -36,3 +36,6 @@ POST        /view-clients/client-name/manage-your-client-reference/confirm-clien
 
 GET        /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad()
 POST       /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit()
+
+GET        /view-clients/client-name/manage-your-client-reference/delete-client-reference                     controllers.manageClient.DeleteClientReferenceController.onPageLoad()
+POST       /view-clients/client-name/manage-your-client-reference/delete-client-reference                      controllers.manageClient.DeleteClientReferenceController.onSubmit()
