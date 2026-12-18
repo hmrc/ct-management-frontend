@@ -86,7 +86,8 @@ trait SpecBase
   ): GuiceApplicationBuilder = {
 
     when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
-    when(hasClientService.getHasClient(any[Option[Long]]())(any[HeaderCarrier])).thenReturn(Future.successful(HasClient(true)))
+    when(hasClientService.getHasClient(any[Option[Long]]())(any[HeaderCarrier]))
+      .thenReturn(Future.successful(HasClient(true)))
     new GuiceApplicationBuilder()
       .overrides(
         bind[IdentifierAction].toInstance(

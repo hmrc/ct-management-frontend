@@ -55,12 +55,12 @@ class DeleteClientController @Inject() (
     getJourneyAnswers(journeyId) match {
       case Left(error)                      =>
         logger.error(s"Error in JourneyId: ${error.message}")
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
       case Right(journeyAnswers, journeyId) =>
         journeyAnswers.get(AgentSelectedClientPage) match {
           case None         =>
             logger.error("Cannot retrieve client name from session data")
-            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
           case Some(client) =>
             val clientName       = client.companyName
             val postAction: Call = controllers.manageClient.routes.DeleteClientController.onSubmit(Some(journeyId))
@@ -74,13 +74,13 @@ class DeleteClientController @Inject() (
     getJourneyAnswers(journeyId) match {
       case Left(error) =>
         logger.error(s"Error in JourneyId: ${error.message}")
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
 
       case Right(journeyAnswers, journeyId) =>
         journeyAnswers.get(AgentSelectedClientPage) match {
           case None         =>
             logger.error("Cannot retrieve client name from session data")
-            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
           case Some(client) =>
             val clientName               = client.companyName
             val form: Form[RemoveClient] = formProvider(client.companyName)

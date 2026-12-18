@@ -146,7 +146,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
 
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
 
           verifyNoInteractions(mockService)
 
@@ -170,7 +170,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
 
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
 
           verifyNoInteractions(mockService)
 
@@ -193,7 +193,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
 
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
 
           verifyNoInteractions(mockService)
 
@@ -217,7 +217,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
 
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
 
           verifyNoInteractions(mockService)
 
