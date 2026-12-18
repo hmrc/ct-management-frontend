@@ -32,5 +32,6 @@ case class DataRequest[A](
   userId: String,
   userAnswers: UserAnswers,
   utr: Option[String] = None,
-  irAgentReference: Option[String] = None
+  irAgentReference: Option[String] = None,
+  credentialId: Option[String] = None
 ) extends WrappedRequest[A](request)

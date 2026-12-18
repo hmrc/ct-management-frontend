@@ -95,7 +95,6 @@ confirmClientReference.title = Confirm client reference
 confirmClientReference.heading = Confirm client reference
 confirmClientReference.clientRef = Client reference
 
-
 addOrChangeClientReference.title = What is your client reference?
 addOrChangeClientReference.heading = What is your client reference?
 addOrChangeClientReference.hint = It must be 20 characters or less and cannot be the same as the client’s Unique Taxpayer Reference (UTR).
@@ -104,3 +103,26 @@ addOrChangeClientReference.error.length = The client reference you have entered 
 addOrChangeClientReference.error.utrMatch = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.checkYourAnswersLabel = Client reference
+
+paginationInfo = Displaying <b>{0}</b> to <b>{1}</b> of <b>{2}</b> records
+paginationInfo.labelText.previous = Previous
+paginationInfo.labelText.next = Next
+paginationInfo.text.previous = Previous
+paginationInfo.text.next = Next
+
+clientList.title = View clients –
+clientList.heading = View clients
+clientList.clientName = Client name
+clientList.utr = Unique Taxpayer Reference (UTR)
+clientList.companyRegNo = Company Registration Number (CRN)
+clientList.clientReference = Client reference
+clientList.action = Action
+clientList.action.delete = Delete
+clientList.searchClients = Search clients
+clientList.details.clientReference = Client reference
+clientList.details = A unique ID chosen by you when you registered as their agent. The Client reference and Unique Taxpayer Reference (UTR) cannot be the same.
+clientList.button.search = Search
+clientList.clearSearch = Clear search
+clientList.emptyResults.heading = No results found
+clientList.emptyResults.p = Try again with a different option from the list, or use a different keyword.
+

@@ -21,9 +21,11 @@ GET         /account/signed-out                          controllers.auth.Signed
 GET         /unauthorised                                controllers.UnauthorisedController.onPageLoad()
 
 POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
-#Manage agent clientLists
-GET         /view-clientLists                                controllers.manageClient.AllClientsController.onPageLoad(journeyId : Option[String] ?= None)
-GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String)
+
+# Manage agent clientLists
+GET         /view-clients                                controllers.manageClient.AllClientsController.onPageLoad(page: Option[Int])
+POST        /view-clients                                controllers.manageClient.AllClientsController.onSubmit(page: Option[Int])
+GET         /view-clients/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None, utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted/:clientId   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(clientId: String)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted/:clientId   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(clientId: String)

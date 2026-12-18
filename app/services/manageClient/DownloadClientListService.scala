@@ -16,7 +16,7 @@
 
 package services.manageClient
 
-import connector.manageClient.AllClientsConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.{ClientList, ClientListDetails, ClientListExport}
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
@@ -37,7 +37,7 @@ class DownloadClientListService @Inject (allClientsConnector: AllClientsConnecto
     hc: HeaderCarrier
   ): Future[ClientListExport] =
     for {
-      allClients <- allClientsConnector.getAllClients(start, count, sort, order)
+      allClients <- allClientsConnector.getAllClients()
     } yield {
       val clientDetailsList: List[ClientListDetails] =
         allClients.clientList.map(value => normaliseAndTransformClientList(value))

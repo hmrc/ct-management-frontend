@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package connector.manageClient
+package connectors.manageClient
 
 import models.manageClient.AllClients
 import play.api.Logging
@@ -28,17 +28,17 @@ import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class AllClientsConnector @Inject() (http: HttpClientV2, appConfig: ServicesConfig)(implicit
-  ec: ExecutionContext
+class AllClientsConnector @Inject()(http: HttpClientV2, appConfig: ServicesConfig)(implicit
+                                                                                   ec: ExecutionContext
 ) extends Logging {
 
-  def getAllClients(start: Int, count: Int, sort: Int, order: String)(implicit
+  def getAllClients(implicit
     hc: HeaderCarrier
   ): Future[AllClients] = {
 
     val base = appConfig.baseUrl("corporation-tax")
 
-    val url: URL = url"$base/corporation-tax/all-clients/?start=$start&count=$count&sort=$sort&order=$order"
+    val url: URL = url"$base/corporation-tax/all-clients"
 
     http
       .get(url)

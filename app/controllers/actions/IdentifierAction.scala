@@ -67,27 +67,28 @@ class AuthenticatedIdentifierAction @Inject() (
         Retrievals.internalId and
           Retrievals.allEnrolments and
           Retrievals.affinityGroup and
-          Retrievals.credentialRole
-      ) {
-        case Some(internalId) ~ Enrolments(enrolments) ~ Some(Organisation) ~ Some(User)
+          Retrievals.credentialRole and
+          Retrievals.credentials
+    ) {
+        case Some(internalId) ~ Enrolments(enrolments) ~ Some(Organisation) ~ Some(User) ~ _
             if enrolments.exists(_.key == orgEnrolment) =>
           logger.info(s"Authorisation requested as Organisation")
           validateOrganisation(enrolments)(request, internalId, block)
 
-        case Some(internalId) ~ Enrolments(enrolments) ~ Some(Agent) ~ Some(User)
+        case Some(internalId) ~ Enrolments(enrolments) ~ Some(Agent) ~ Some(User) ~ Some(Credentials(credId, _))
             if enrolments.exists(_.key == agentEnrolment) =>
           logger.info(s"Authorisation requested as Agent")
-          validateAgent(enrolments)(request, internalId, block)(hc)
+          validateAgent(enrolments)(request, internalId, Some(credId), block)(hc)
 
-        case Some(_) ~ _ ~ Some(Organisation | Agent) ~ Some(Assistant) =>
+        case Some(_) ~ _ ~ Some(Organisation | Agent) ~ Some(Assistant) ~ _ =>
           logger.error(s"Unauthorised: Assistant login attempt")
           Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
 
-        case Some(_) ~ _ ~ Some(Organisation) ~ _ =>
+        case Some(_) ~ _ ~ Some(Organisation) ~ _ ~ _ =>
           logger.error(s"Unauthorised: Organisation login attempt")
           Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
 
-        case Some(_) ~ _ ~ Some(Individual) ~ _ =>
+        case Some(_) ~ _ ~ Some(Individual) ~ _ ~ _ =>
           logger.error(s"Unauthorised: Individual login attempt")
           Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
 
@@ -123,7 +124,7 @@ class AuthenticatedIdentifierAction @Inject() (
 
   private def validateAgent[A](
     enrolment: Set[Enrolment]
-  )(request: Request[A], internalId: String, block: IdentifierRequest[A] => Future[Result])(implicit
+  )(request: Request[A], internalId: String, credId: Option[String], block: IdentifierRequest[A] => Future[Result])(implicit
     hc: HeaderCarrier
   ) = {
     val validIRAgentReference: Option[String] = for {
@@ -143,7 +144,8 @@ class AuthenticatedIdentifierAction @Inject() (
                   request.addAttr(ClientListDownloadStatusTransformed.RequestKey, status),
                   internalId,
                   None,
-                  validIRAgentReference
+                  validIRAgentReference,
+                  credId
                 )
               )
             } else {
