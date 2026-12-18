@@ -70,7 +70,7 @@ class AddOrChangeClientReferenceController @Inject() (
 //              _ <- sessionRepository.set(updatedAnswers)
 //            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
           Future.successful(
-            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value))
+            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(Some(value)))
           )
       )
   }

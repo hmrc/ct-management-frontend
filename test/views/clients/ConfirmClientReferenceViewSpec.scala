@@ -33,13 +33,21 @@ class ConfirmClientReferenceViewSpec extends SpecBase {
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
 
-  val application: Application         = agentApplication
-  val view: ConfirmClientReferenceView = application.injector.instanceOf[ConfirmClientReferenceView]
+  val application: Application = agentApplication
 
-  implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
-  implicit val messages: Messages       = MessagesImpl(Lang.defaultLang, messagesApi)
+  val view: ConfirmClientReferenceView =
+    application.injector.instanceOf[ConfirmClientReferenceView]
 
-  implicit val request: FakeRequest[_] = FakeRequest()
+  implicit val messagesApi: MessagesApi =
+    application.injector.instanceOf[MessagesApi]
+
+  implicit val messages: Messages =
+    MessagesImpl(Lang.defaultLang, messagesApi)
+
+  private val journeyId = "tab-1"
+
+  implicit val request: FakeRequest[?] =
+    FakeRequest("GET", s"/?journeyId=$journeyId")
 
   val updatedRef = "updatedRef"
 
@@ -48,7 +56,7 @@ class ConfirmClientReferenceViewSpec extends SpecBase {
   )
 
   def render(list: SummaryList): Document =
-    Jsoup.parse(view(list)(request, messages).toString)
+    Jsoup.parse(view(list, journeyId)(request, messages).toString)
 
   "AddOrChangeClientView" - {
 
@@ -61,13 +69,17 @@ class ConfirmClientReferenceViewSpec extends SpecBase {
     "render the heading" in {
       val doc = render(list)
 
-      doc.select("h1").text() must include(messages("confirmClientReference.heading"))
+      doc.select("h1").text() must include(
+        messages("confirmClientReference.heading")
+      )
     }
 
     "render the summary list heading" in {
       val doc = render(list)
 
-      doc.text() must include(messages("confirmClientReference.clientRef"))
+      doc.text() must include(
+        messages("confirmClientReference.clientRef")
+      )
     }
 
     "render the summary list input value" in {
@@ -86,6 +98,20 @@ class ConfirmClientReferenceViewSpec extends SpecBase {
       val doc = render(list)
 
       doc.text() must include(messages("site.confirm"))
+    }
+
+    "render the confirmation form with the journey ID" in {
+      val doc = render(list)
+
+      val submitUrl =
+        controllers.manageClient.routes.ConfirmClientReferenceController
+          .onSubmit(Some(journeyId))
+          .url
+
+      val form = doc.select("form")
+
+      form.size() mustBe 1
+      form.attr("action") mustEqual submitUrl
     }
   }
 }

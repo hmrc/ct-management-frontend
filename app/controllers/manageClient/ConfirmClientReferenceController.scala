@@ -17,12 +17,13 @@
 package controllers.manageClient
 
 import controllers.actions.*
-import models.manageClient.ClientList
+import pages.AddOrChangeClientReferencePage
+import pages.manageClient.AgentSelectedClientPage
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.checkAnswers.AddOrChangeClientReferenceSummary
-import viewmodels.govuk.all.SummaryListViewModel
+import viewmodels.govuk.summarylist.*
 import views.html.manageClient.ConfirmClientReferenceView
 
 import javax.inject.Inject
@@ -35,28 +36,55 @@ class ConfirmClientReferenceController @Inject() (
 ) extends FrontendBaseController
     with I18nSupport {
 
-  // TODO pull client from session rather than hardcode where needed and delete this val
-  val client: ClientList = ClientList(
-    utr = "123456789",
-    companyRegNo = Some("reg no"),
-    companyName = "Company Name LTD",
-    agentOwnRef = Some("agent own ref for client")
-  )
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] =
+    ctActions.agentClient { implicit request =>
 
-  def onPageLoad(updatedRef: String): Action[AnyContent] = ctActions.authorised { implicit request =>
+      val selectedClient = for {
+        id      <- journeyId
+        journey <- request.userAnswers.journeyAnswers(id)
+        client  <- journey.get(AgentSelectedClientPage)
+      } yield (id, client)
 
-    // TODO update row value to come from session repository once implemented instead of path params
-    val list = SummaryListViewModel(
-      rows = Seq(AddOrChangeClientReferenceSummary.row(updatedRef))
-    )
+      selectedClient match {
+        case Some((id, client)) =>
+          val list = SummaryListViewModel(
+            rows = Seq(
+              AddOrChangeClientReferenceSummary.row(client.agentOwnRef.getOrElse(""))
+            )
+          )
 
-    Ok(view(list))
-  }
+          Ok(view(list, id))
 
-  def onSubmit(): Action[AnyContent] = ctActions.authorised { implicit request =>
-    // TODO add logic to update BE/DB with new REF when user selects confirm
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
+    }
 
-    // TODO will not need to pass client name through path params once session is in place
-    Redirect(controllers.manageClient.routes.ClientReferenceUpdatedController.onPageLoad(client.companyName))
-  }
+  def onSubmit(journeyId: Option[String]): Action[AnyContent] =
+    ctActions.agentClient { implicit request =>
+
+      val selectedClient = for {
+        id         <- journeyId
+        journey    <- request.userAnswers.journeyAnswers(id)
+        client     <- journey.get(AgentSelectedClientPage)
+        updatedRef <- journey.get(AddOrChangeClientReferencePage)
+      } yield id
+
+      selectedClient match {
+        case Some(id) =>
+          // TODO fix to pass come jurneyid
+
+          Redirect(
+            controllers.manageClient.routes.ClientReferenceUpdatedController
+              .onPageLoad(id)
+          )
+
+        case None =>
+          Redirect(
+            controllers.routes.JourneyRecoveryController.onPageLoad()
+          )
+      }
+    }
 }
