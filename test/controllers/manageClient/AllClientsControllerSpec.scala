@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-package controllers.clients
+package controllers.manageClient
 
 import base.SpecBase
 import controllers.actions.*
-import controllers.manageClient.AllClientsController
 import models.UserAnswers
 import models.manageClient.ClientList
 import models.session.JourneyAnswers
@@ -155,12 +154,36 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withClients),
           sessionService
-        ).selectClient(None, client.utr)(get("/view-client"))
+        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
 
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
           controllers.manageClient.routes.ViewClientController
+            .onPageLoad(Some("tab-1"))
+            .url
+
+        verify(sessionService).addJourney(userId, answers)
+      }
+      "must create a journey and Redirect to DeleteClientController with the selected client when isDelete flag is true" in {
+        val sessionService = mock[SessionManagementService]
+
+        val answers =
+          Json.obj("AgentSelectedClient" -> Json.toJson(client))
+
+        when(sessionService.addJourney(userId, answers))
+          .thenReturn(Future.successful(Some("tab-1")))
+
+        val result = controllerFor(
+          true,
+          Some(withClients),
+          sessionService
+        ).selectClient(None, client.utr, isDelete = Some(true))(get("/view-client"))
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual
+          controllers.manageClient.routes.DeleteClientController
             .onPageLoad(Some("tab-1"))
             .url
 
@@ -174,7 +197,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withExistingJourney),
           sessionService
-        ).selectClient(Some("tab-1"), client.utr)(
+        ).selectClient(Some("tab-1"), client.utr, isDelete = Some(false))(
           get("/view-client?journeyId=tab-1")
         )
 
@@ -196,7 +219,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withExistingJourney),
           sessionService
-        ).selectClient(None, client.utr)(get("/view-client"))
+        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
 
         status(result) mustEqual SEE_OTHER
 
@@ -228,7 +251,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(answers),
           sessionService
-        ).selectClient(Some("tab-2"), client.utr)(
+        ).selectClient(Some("tab-2"), client.utr, isDelete = Some(false))(
           get("/view-client?journeyId=tab-2")
         )
 
@@ -256,7 +279,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withMultipleClients),
           sessionService
-        ).selectClient(Some("tab-1"), anotherClient.utr)(
+        ).selectClient(Some("tab-1"), anotherClient.utr, isDelete = Some(false))(
           get("/view-client?journeyId=tab-1")
         )
 
@@ -283,7 +306,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withClients),
           sessionService
-        ).selectClient(Some("missing"), client.utr)(
+        ).selectClient(Some("missing"), client.utr, isDelete = Some(false))(
           get("/view-client?journeyId=missing")
         )
 
@@ -311,7 +334,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           true,
           Some(withClients),
           sessionService
-        ).selectClient(None, client.utr)(get("/view-client"))
+        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
@@ -324,7 +347,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           isAgent = true,
           Some(withClients),
           sessionService
-        ).selectClient(None, "0000000000")(
+        ).selectClient(None, "0000000000", isDelete = Some(false))(
           get("/view-clients/0000000000")
         )
 
@@ -342,7 +365,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           isAgent = false,
           Some(withClients),
           sessionService
-        ).selectClient(None, client.utr)(
+        ).selectClient(None, client.utr, isDelete = Some(false))(
           get("/view-clients/1234567890")
         )
 
@@ -360,7 +383,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           isAgent = true,
           Some(noClients),
           sessionService
-        ).selectClient(None, client.utr)(
+        ).selectClient(None, client.utr, isDelete = Some(false))(
           get("/view-clients/1234567890")
         )
 
@@ -378,7 +401,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
           isAgent = true,
           None,
           sessionService
-        ).selectClient(None, client.utr)(
+        ).selectClient(None, client.utr, isDelete = Some(false))(
           get("/view-clients/1234567890")
         )
 
