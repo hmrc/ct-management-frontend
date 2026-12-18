@@ -26,6 +26,8 @@ GET         /view-clientLists                                controllers.manageC
 GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(journeyId: Option[String] ?= None)
+GET         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
+POST         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onSubmit(journeyId : Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(journeyId : Option[String] ?= None)
 
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated/:clientId   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(clientId: String)

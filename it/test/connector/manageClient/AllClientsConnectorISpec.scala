@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package connector
+package connector.manageClient
 
 import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, get, stubFor, urlEqualTo}
 import connector.manageClient.AllClientsConnector
