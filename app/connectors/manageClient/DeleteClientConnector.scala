@@ -43,7 +43,7 @@ class DeleteClientConnector @Inject() (http: HttpClientV2, config: ServicesConfi
       .execute[Either[UpstreamErrorResponse, DeleteClientStatus]]
       .recover { case ex: Throwable =>
         logger.error(
-          s"Exception from BE: $ex"
+          s"Exception from BE service: $ex"
         )
         throw new RuntimeException(ex.getMessage)
       }
