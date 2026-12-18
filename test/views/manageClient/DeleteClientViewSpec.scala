@@ -64,8 +64,8 @@ class DeleteClientViewSpec extends SpecBase with ViewSpecBase {
     val clientName                   = "John Doe"
     val formProvider                 = new DeleteClientFormProvider()
     val form: Form[?]                = formProvider(clientName)
-    val journeyId: Option[String]    = Some("123")
-    val postAction: Call             = controllers.manageClient.routes.DeleteClientController.onSubmit(journeyId)
+    val journeyId                    = "123"
+    val postAction: Call             = controllers.manageClient.routes.DeleteClientController.onSubmit(Some(journeyId))
     implicit def request: Request[?] = FakeRequest()
     implicit def messages: Messages  =
       play.api.i18n.MessagesImpl(play.api.i18n.Lang.defaultLang, app.injector.instanceOf[play.api.i18n.MessagesApi])

@@ -121,7 +121,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
 
-          contentAsString(result) mustEqual view(form, postAction, testClientName, Some(journeyId))(
+          contentAsString(result) mustEqual view(form, postAction, testClientName, journeyId)(
             request,
             messages(application)
           ).toString
@@ -283,7 +283,7 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual SEE_OTHER
 
           redirectLocation(result).value mustEqual controllers.manageClient.routes.ClientDeleteConfirmationController
-            .onPageLoad(utr)
+            .onPageLoad(Some(journeyId))
             .url
           verify(mockService, times(1)).deleteClient(any())(any[HeaderCarrier])
           verifyNoMoreInteractions(mockService)

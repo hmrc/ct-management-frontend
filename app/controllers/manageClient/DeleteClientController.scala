@@ -65,7 +65,7 @@ class DeleteClientController @Inject() (
             val clientName       = client.companyName
             val postAction: Call = controllers.manageClient.routes.DeleteClientController.onSubmit(Some(journeyId))
             val form             = formProvider(clientName)
-            Future.successful(Ok(view(form, postAction, clientName, Some(journeyId))))
+            Future.successful(Ok(view(form, postAction, clientName, journeyId)))
         }
     }
   }
@@ -89,7 +89,7 @@ class DeleteClientController @Inject() (
               .bindFromRequest()
               .fold(
                 formWithErrors =>
-                  Future.successful(BadRequest(view(formWithErrors, postAction, clientName, Some(journeyId)))),
+                  Future.successful(BadRequest(view(formWithErrors, postAction, clientName, journeyId))),
                 {
                   case RemoveClient.Yes =>
                     respondToYes(client.utr, journeyId)
@@ -118,8 +118,9 @@ class DeleteClientController @Inject() (
           for {
             _ <- sessionRepository.setJourneyAnswer(request.userId, journeyId, DeleteClientPage, true)
           } yield Redirect(
-            controllers.manageClient.routes.ClientDeleteConfirmationController.onPageLoad(utr)
-          ) // TODO Refactor this to return client Name instead
+            controllers.manageClient.routes.ClientDeleteConfirmationController.onPageLoad(Some(journeyId))
+          )
+        // TODO Refactor this to return client Name instead
 
         case Left(error) if error.statusCode == FORBIDDEN =>
           logger.error(s"No access to client: ${error.message}")
