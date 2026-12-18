@@ -35,7 +35,25 @@ class ClientListConnector @Inject() (
     val stubJson = Json.parse("""
       {
         "clientCount": 10,
-        "clientList": [
+        "clientList": [ 
+        {
+            "utr": "9271327493",
+            "companyRegNo": "12345678",
+            "companyName": "Harvest Technologies Ltd",
+            "agentOwnRef": "AGENT001"
+          },
+          {
+            "utr": "5569607582",
+            "companyRegNo": "23456789",
+            "companyName": "proper Solutions Ltd",
+            "agentOwnRef": "AGENT002"
+          },
+          {
+            "utr": "2113725531",
+            "companyRegNo": "23456733",
+            "companyName": "maxwell Solutions Ltd",
+            "agentOwnRef": "AGENT078"
+          },
           {
             "utr": "8901324101",
             "companyRegNo": "12345678",

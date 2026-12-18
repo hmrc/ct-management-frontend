@@ -50,22 +50,29 @@ class AllClientsController @Inject() (
     ctActions.agentSession.async { implicit request =>
       request.userAnswers.clientLists.find(_.utr == utr) match {
         case Some(client) =>
-          val journey = journeyId match {
+          val existingJourneyId = journeyId
+            .filter { id =>
+              request.userAnswers
+                .journeyAnswers(id)
+                .flatMap(_.get(AgentSelectedClientPage))
+                .exists(_.utr == utr)
+            }
+            .orElse {
+              request.userAnswers.journeys.collectFirst {
+                case (id, journey) if journey.get(AgentSelectedClientPage).exists(_.utr == utr) =>
+                  id
+              }
+            }
+
+          val journey = existingJourneyId match {
+            case Some(id) =>
+              Future.successful(Some(id))
+
             case None =>
               sessionManagementService.addJourney(
                 request.userAnswers.id,
                 Json.obj("AgentSelectedClient" -> Json.toJson(client))
               )
-
-            case Some(id) =>
-              sessionManagementService
-                .setJourneyAnswer(
-                  request.userAnswers.id,
-                  id,
-                  AgentSelectedClientPage,
-                  client
-                )
-                .map(_.map(_ => id))
           }
 
           journey.map {
@@ -73,7 +80,9 @@ class AllClientsController @Inject() (
               Redirect(routes.ViewClientController.onPageLoad(Some(id)))
 
             case None =>
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              Redirect(
+                controllers.routes.JourneyRecoveryController.onPageLoad()
+              )
           }
 
         case None =>
