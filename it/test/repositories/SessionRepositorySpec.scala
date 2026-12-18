@@ -35,7 +35,10 @@ class SessionRepositorySpec extends SpecBase with DefaultPlayMongoRepositorySupp
   private implicit val ec: ExecutionContext = ExecutionContext.global
   private val config = mock[FrontendAppConfig]
   when(config.cacheTtl).thenReturn(3600L)
-  override protected val repository: SessionRepository = new SessionRepository(mongoComponent, config, Clock.systemUTC())
+  override protected val repository: SessionRepository = {
+    dropDatabase()
+    new SessionRepository(mongoComponent, config, Clock.systemUTC())
+  }
   private val client = ClientList("1234567890", None, "Acme Ltd", None)
   private val other = ClientList("0987654321", None, "Beta Ltd", None)
 

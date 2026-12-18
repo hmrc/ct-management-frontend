@@ -42,7 +42,7 @@ class DeleteClientConnectorISpec
 
   "deleteClient" should {
 
-    def url(utr: String): String = s"/corporation-tax/remove-client/$utr"
+    def url(utr: String): String = s"/corporation-tax/remove-client-by-utr/$utr"
 
     "return Right(DeleteClientStatus) when client delete operation succeeds" in {
       stubFor(
