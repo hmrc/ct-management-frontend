@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package connector.manageClient
+package connectors.manageClient
 
-import models.manageClient.AllClients
+import models.manageClient.DeleteClientStatus
 import play.api.Logging
-import uk.gov.hmrc.*
-import uk.gov.hmrc.http.HttpReads.Implicits.*
+import uk.gov.hmrc.http.HttpReads.Implicits.readEitherOf
 import uk.gov.hmrc.http.client.HttpClientV2
+import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps, UpstreamErrorResponse}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
@@ -28,32 +28,25 @@ import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class AllClientsConnector @Inject() (http: HttpClientV2, appConfig: ServicesConfig)(implicit
+class DeleteClientConnector @Inject() (http: HttpClientV2, config: ServicesConfig)(implicit
   ec: ExecutionContext
 ) extends Logging {
 
-  def getAllClients(start: Int, count: Int, sort: Int, order: String)(implicit
+  def deleteClient(utr: String)(implicit
     hc: HeaderCarrier
-  ): Future[AllClients] = {
-
-    val base = appConfig.baseUrl("corporation-tax")
-
-    val url: URL = url"$base/corporation-tax/all-clients/?start=$start&count=$count&sort=$sort&order=$order"
+  ): Future[Either[UpstreamErrorResponse, DeleteClientStatus]] = {
+    val baseUrl  = config.baseUrl("corporation-tax")
+    val url: URL = url"$baseUrl/corporation-tax/remove-client-by-utr/$utr"
 
     http
-      .get(url)
-      .execute[AllClients]
-      .recover {
-        case e: UpstreamErrorResponse =>
-          logger.error(
-            s"Upstream error - ${e.getMessage}"
-          )
-          throw e
-        case e: Throwable             =>
-          logger.error(
-            s" Error while retrieving client list: ${e.getMessage}"
-          )
-          throw new RuntimeException(e.getMessage)
+      .delete(url)
+      .execute[Either[UpstreamErrorResponse, DeleteClientStatus]]
+      .recover { case ex: Throwable =>
+        logger.error(
+          s"Exception from BE service: $ex"
+        )
+        throw new RuntimeException(ex.getMessage)
       }
   }
+
 }

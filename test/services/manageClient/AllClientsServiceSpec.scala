@@ -17,7 +17,7 @@
 package services.manageClient
 
 import base.SpecBase
-import connectors.manageClient.ClientListConnector // TODO: use your real connector
+import connectors.manageClient.ClientListConnector
 import models.manageClient.{AllClients, ClientList}
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar

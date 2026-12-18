@@ -10,6 +10,8 @@ GET         /language/:lang                              controllers.LanguageSwi
 
 GET         /refresh-session                             controllers.KeepAliveController.keepAlive()
 
+GET        /system-error/there-is-a-problem              controllers.SystemErrorController.onPageLoad()
+
 GET         /there-is-a-problem                          controllers.JourneyRecoveryController.onPageLoad(continueUrl: Option[RedirectUrl] ?= None)
 
 GET         /check-your-answers                          controllers.CheckYourAnswersController.onPageLoad(journeyId : Option[String] ?= None)
@@ -23,12 +25,14 @@ GET         /unauthorised                                controllers.Unauthorise
 POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
 #Manage agent clientLists
 GET         /view-clientLists                                controllers.manageClient.AllClientsController.onPageLoad(journeyId : Option[String] ?= None)
-GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String)
+GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String, isDelete:Option[Boolean] ?= None)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(journeyId: Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(journeyId : Option[String] ?= None)
 
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated/:clientId   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(clientId: String)
+GET         /view-clients/delete-client                                                                                    controllers.manageClient.DeleteClientController.onPageLoad(journeyId : Option[String] ?= None)
+POST        /view-clients/delete-client                                                                                       controllers.manageClient.DeleteClientController.onSubmit(journeyId : Option[String] ?= None)
 
 GET         /download-client-list                                                                                                controllers.manageClient.DownloadClientListController.downloadClientList(start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
 
