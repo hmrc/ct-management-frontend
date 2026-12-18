@@ -105,4 +105,28 @@ object PageBreadcrumbs {
         )
       )
     )
+
+  def manageClient(journeyId: String)(implicit messages: Messages): Breadcrumbs =
+    // TODO add href for client name
+    Breadcrumbs(
+      items = Seq(
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController
+              .onPageLoad(None)
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some(
+            controllers.manageClient.routes.AllClientsController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        ),
+        BreadcrumbsItem(content = Text(messages("breadcrumbs.clientsName")), href = Some("/clients/clientName"))
+      )
+    )
 }
