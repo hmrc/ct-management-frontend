@@ -23,13 +23,15 @@ GET         /account/signed-out                          controllers.auth.Signed
 GET         /unauthorised                                controllers.UnauthorisedController.onPageLoad()
 
 POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
-#Manage agent clientLists
-GET         /view-clientLists                                controllers.manageClient.AllClientsController.onPageLoad(journeyId : Option[String] ?= None)
-GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String, isDelete:Option[Boolean] ?= None)
+
+# Manage agent clientLists
+GET         /view-clients                                controllers.manageClient.AllClientsController.onPageLoad(page: Option[Int])
+POST        /view-clients                                controllers.manageClient.AllClientsController.onSubmit(page: Option[Int])
+GET         /view-clients/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None, utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(journeyId: Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
-POST         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onSubmit(journeyId : Option[String] ?= None)
+POST        /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onSubmit(journeyId : Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client                                                                                    controllers.manageClient.DeleteClientController.onPageLoad(journeyId : Option[String] ?= None)

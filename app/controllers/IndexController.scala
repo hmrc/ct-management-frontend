@@ -18,9 +18,7 @@ package controllers
 
 import controllers.actions.HomeIdentifierAction
 import models.UserAnswers
-import models.agentValidation.ClientListDownloadStatusTransformed.{
-  Failed, InProgress, InitiateDownload, RequestKey, Succeeded
-}
+import models.agentValidation.ClientListDownloadStatusTransformed.{Failed, InProgress, InitiateDownload, RequestKey, Succeeded}
 import models.requests.IdentifierRequest
 import play.api.Logging
 import play.api.i18n.I18nSupport

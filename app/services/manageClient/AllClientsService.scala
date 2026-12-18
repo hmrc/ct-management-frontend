@@ -25,12 +25,18 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class AllClientsService @Inject() (
-  connector: AllClientsConnector
-) extends Logging {
+class AllClientsService @Inject()(
+                                   allClientsConnector: AllClientsConnector
+                                 ) extends Logging {
 
-  def getAllClients(implicit hc: HeaderCarrier): Future[AllClients] = {
-    logger.info("Getting the clientlist for agent")
-    connector.getAllClients(0, 0, 0, "ASC")
+  def getAllClients(implicit
+                                                                                                               hc: HeaderCarrier
+  ): Future[AllClients] = {
+    logger.info(
+      s"Calling connector for getting All Clients"
+    )
+
+
+    allClientsConnector.getAllClients()
   }
 }

@@ -37,7 +37,7 @@ class DownloadClientListService @Inject (allClientsConnector: AllClientsConnecto
     hc: HeaderCarrier
   ): Future[ClientListExport] =
     for {
-      allClients <- allClientsConnector.getAllClients(start, count, sort, order)
+      allClients <- allClientsConnector.getAllClients()
     } yield {
       val clientDetailsList: List[ClientListDetails] =
         allClients.clientList.map(value => normaliseAndTransformClientList(value))

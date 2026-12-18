@@ -1,0 +1,177 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import views.html.components.*
+@import viewmodels._
+@import models.manageClient.ClientListFormDetails
+@import viewmodels.manageClient.AllClientsViewModel
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
+@import uk.gov.hmrc.govukfrontend.views.html.components.FormWithCSRF
+@import play.api.data.Form
+
+
+@this(
+        layout: templates.Layout,
+        govukTable: GovukTable,
+        formHelper: FormWithCSRF,
+        h1: h1,
+        h2: h2,
+        link: Link,
+        govukInput: GovukInput,
+        govukButton: GovukButton,
+        govukDetails: GovukDetails,
+        govukSelect: GovukSelect,
+        govukErrorSummary: GovukErrorSummary,
+        govukSummaryList: GovukSummaryList,
+        govukPagination: GovukPagination,
+        p: Paragraph
+)
+
+
+@(viewModel: AllClientsViewModel, form: Form[_], form2: Form[_])(implicit request: Request[_], messages: Messages)
+
+
+    @layout(pageTitle = titleNoForm(messages("clientList.title"))) {
+
+        @h1(messages("clientList.heading"))
+
+        @govukDetails(
+            Details(
+                summary = Text(messages("clientList.details.clientReference")),
+                content = HtmlContent(messages("clientList.details"))
+            )
+        )
+
+        @h2(messages("clientList.searchClients"))
+
+        @if(form.errors.nonEmpty) {
+            @govukErrorSummary(ErrorSummaryViewModel(form))
+        }
+
+        @if(form2.errors.nonEmpty) {
+            @govukErrorSummary(ErrorSummaryViewModel(form2))
+        }
+
+        @formHelper(action = controllers.manageClient.routes.AllClientsController.onSubmit(None)) {
+
+            @govukSelect(
+                Select(
+                    id = "filter",
+                    name = "filter",
+                    hint = Some(
+                        Hint(
+                            content = Text("Search by name, Unique Taxpayer Reference, Company Registration Number, or client reference")
+                        ).withAttribute("style","white-space: nowrap;")
+                    ),
+                    items = Seq(
+                        SelectItem(
+                            value = Some("clientName"),
+                            text = "Client name",
+                            selected = form2.value.contains(ClientListFormDetails.clientName)
+                        ),
+                        SelectItem(
+                            value = Some("utr"),
+                            text = "UTR",
+                            selected = form2.value.contains(ClientListFormDetails.utr)
+                        ),
+                        SelectItem(
+                            value = Some("companyRegNo"),
+                            text = "CRN",
+                            selected = form2.value.contains(ClientListFormDetails.companyRegNo)
+                        ),
+                        SelectItem(
+                            value = Some("clientReference"),
+                            text = "Client reference",
+                            selected = form2.value.contains(ClientListFormDetails.clientReference)
+                        )
+                    ),
+                    errorMessage = form2("filter").error.map { error =>
+                        ErrorMessage(content = Text(error.message))
+                    }
+                )
+            )
+
+            @govukInput(
+                InputViewModel(
+                    field = form("value"),
+                    label = LabelViewModel(messages("clientList.searchClients")).withCssClass("govuk-!-font-weight-bold")
+                )
+            )
+
+            @govukButton(
+                ButtonViewModel(
+                    messages("clientList.button.search")
+                ).asSecondaryButton()
+            )
+
+            @link(messages("clientList.clearSearch"), href = controllers.manageClient.routes.AllClientsController.onPageLoad(None).url, isLink = true, extraClasses = "govuk-body govuk-!-margin-left-2 govuk-!-display-inline-block govuk-!-margin-top-2 govuk-!-margin-bottom-9")
+        }
+
+        @if(viewModel.pagination.nonEmpty) {
+
+            @viewModel.paginationInfo.map(p(_))
+        }
+
+        @if(viewModel.rows.nonEmpty || viewModel.pagination.nonEmpty) {
+            @govukTable(
+                Table(
+                    head = Some(Seq(
+                        HeadCell(content = Text(messages("clientList.clientName")), attributes = Map("style" -> "white-space: nowrap;")),
+                        HeadCell(content = Text(messages("clientList.utr")), attributes = Map("style" -> "white-space: nowrap;")),
+                        HeadCell(content = Text(messages("clientList.companyRegNo")), attributes = Map("style" -> "white-space: nowrap;")),
+                        HeadCell(content = Text(messages("clientList.clientReference")), attributes = Map("style" -> "white-space: nowrap;")),
+                        HeadCell(content = Text(messages("clientList.action")))
+                    )),
+                    rows = viewModel.rows.map { row =>
+                        Seq(
+                            TableRow(
+                                content = HtmlContent(link(row.clientName, row.hrefClientName.map(_.url).getOrElse("/"), row.isLink)),
+                                classes = s"govuk-!-font-weight-bold govuk-table__cell"
+                            ),
+                            TableRow(
+                                content = Text(row.utr),
+                                classes = s"govuk-table__cell"
+                            ),
+                            TableRow(
+                                content = Text(row.companyRegNo),
+                                classes = s"govuk-table__cell"
+                            ),
+                            TableRow(
+                                content = Text(row.clientReference),
+                                classes = s"govuk-table__cell"
+                            ),
+                            TableRow(
+                                content = HtmlContent(link(row.action, row.hrefDelete.map(_.url).getOrElse("/"), row.isLink)),
+                                classes = s"govuk-table__cell"
+                            )
+                        )
+                    }
+                )
+            )
+
+        } else if(viewModel.rows.isEmpty) {
+            @p(messages("clientList.emptyResults.heading"), extraClasses = "govuk-heading-s govuk-!-font-weight-bold")
+
+            @p(messages("clientList.emptyResults.p"), extraClasses = "govuk-!-margin-bottom-8")
+
+        }
+
+        @if(viewModel.pagination.nonEmpty) {
+
+            @viewModel.pagination.map(govukPagination(_))
+        }
+
+    }
