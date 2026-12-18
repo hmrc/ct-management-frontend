@@ -28,7 +28,7 @@ import views.html.manageClient.ManageClientReferenceView
 
 import javax.inject.Inject
 
-class ManageClientReferenceController @Inject()(
+class ManageClientReferenceController @Inject() (
   ctActions: CTActions,
   val controllerComponents: MessagesControllerComponents,
   view: ManageClientReferenceView

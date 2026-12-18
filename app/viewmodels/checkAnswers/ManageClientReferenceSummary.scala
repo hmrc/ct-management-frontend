@@ -25,8 +25,7 @@ import viewmodels.implicits.*
 
 object ManageClientReferenceSummary {
 
-  def rows(client: ClientList, journeyId: String)(implicit messages: Messages): Seq[SummaryListRow] = {
-
+  def rows(client: ClientList, journeyId: String)(implicit messages: Messages): Seq[SummaryListRow] =
     Seq(
       SummaryListRowViewModel(
         key = "manageClientReference.name",
@@ -54,12 +53,12 @@ object ManageClientReferenceSummary {
               ),
               ActionItemViewModel(
                 "site.delete",
-                //TODO DTR-6489 update to delete client controller
+                // TODO DTR-6489 update to delete client controller
                 controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(Some(journeyId)).url
               )
             )
           )
-        case _ =>
+        case _         =>
           SummaryListRowViewModel(
             key = "manageClientReference.agentOwnRef",
             value = ValueViewModel(
@@ -73,8 +72,6 @@ object ManageClientReferenceSummary {
             )
           )
       }
-
     )
 
-  }
 }

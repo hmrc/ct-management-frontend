@@ -34,7 +34,7 @@ class ManageClientReferenceViewSpec extends SpecBase {
   private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
 
-  val application: Application         = agentApplication
+  val application: Application        = agentApplication
   val view: ManageClientReferenceView = application.injector.instanceOf[ManageClientReferenceView]
 
   implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
@@ -43,11 +43,17 @@ class ManageClientReferenceViewSpec extends SpecBase {
   implicit val request: FakeRequest[_] = FakeRequest()
 
   private val client: ClientList = ClientList(
-    utr = "123456789", companyRegNo = Some("Company Reg"), companyName = "Company Name ltd", agentOwnRef = Some("Agent Ref")
+    utr = "123456789",
+    companyRegNo = Some("Company Reg"),
+    companyName = "Company Name ltd",
+    agentOwnRef = Some("Agent Ref")
   )
 
   private val clientNoAgentRef: ClientList = ClientList(
-    utr = "123456789", companyRegNo = Some("Company Reg"), companyName = "Company Name ltd", agentOwnRef = None
+    utr = "123456789",
+    companyRegNo = Some("Company Reg"),
+    companyName = "Company Name ltd",
+    agentOwnRef = None
   )
 
   val list = SummaryListViewModel(
@@ -104,8 +110,8 @@ class ManageClientReferenceViewSpec extends SpecBase {
       "must not render the summary list change and delete" in {
         val doc = render(listNoRef)
 
-        doc.text() must not include(messages("site.change"))
-        doc.text() must not include(messages("site.delete"))
+        doc.text() must not include (messages("site.change"))
+        doc.text() must not include (messages("site.delete"))
       }
 
       "must render the summary list add client reference" in {
@@ -114,7 +120,6 @@ class ManageClientReferenceViewSpec extends SpecBase {
         doc.text() must include(messages("Add client reference"))
       }
     }
-
 
   }
 }

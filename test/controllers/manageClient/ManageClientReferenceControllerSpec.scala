@@ -17,7 +17,9 @@
 package controllers.manageClient
 
 import base.SpecBase
-import controllers.actions.{AgentClientOrgAuthorisationGuard, CTActions, DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction}
+import controllers.actions.{
+  AgentClientOrgAuthorisationGuard, CTActions, DataRequiredActionImpl, DataRetrievalActionImpl, StubIdentifierAction
+}
 import models.UserAnswers
 import models.agentValidation.HasClient
 import models.manageClient.ClientList
@@ -54,9 +56,9 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   )
 
   private def answersWithClient(
-                                 companyName: String,
-                                 agentOwnRef: Option[String]
-                               ): UserAnswers =
+    companyName: String,
+    agentOwnRef: Option[String]
+  ): UserAnswers =
     UserAnswers(
       id = "test-user-id",
       journeys = Map(
@@ -76,10 +78,10 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
     )
 
   private val noUtr = UserAnswers("test-user-id")
-  
+
   private val unauthorisedUrl =
     controllers.routes.UnauthorisedController.onPageLoad().url
-    
+
   private val withUtrAndRef =
     answersWithClient("ACY-001", Some("Agent-Ref"))
 
@@ -94,13 +96,12 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private val journeyRecoveryUrl =
     controllers.routes.JourneyRecoveryController.onPageLoad().url
-    
 
   private def controllerFor(
-                             isAgent: Boolean,
-                             answers: Option[UserAnswers] = Some(withUtrAndRef),
-                             hasClient: Future[HasClient] = clientFound
-                           ) = {
+    isAgent: Boolean,
+    answers: Option[UserAnswers] = Some(withUtrAndRef),
+    hasClient: Future[HasClient] = clientFound
+  ) = {
 
     val sessionService = mock[SessionManagementService]
 
@@ -125,7 +126,6 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
       view
     )
   }
-
 
   "ManageClientReferenceController" - {
 
@@ -164,7 +164,7 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
         page must include("Add client reference")
-        page must not include("Agent-Ref")
+        page must not include "Agent-Ref"
       }
 
       "must redirect to journey recovery when the journey parameter is missing" in {

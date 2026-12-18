@@ -25,16 +25,21 @@ import viewmodels.checkAnswers.ManageClientReferenceSummary
 
 class ManageClientReferenceSummarySpec extends SpecBase {
 
-  private def agentApplication = {
+  private def agentApplication =
     applicationBuilder(identifier = classOf[FakeAgentIdentifierAction]).build()
-  }
 
   private val client: ClientList = ClientList(
-    utr = "123456789", companyRegNo = Some("Company Reg"), companyName = "Company Name ltd", agentOwnRef = Some("Agent Ref")
+    utr = "123456789",
+    companyRegNo = Some("Company Reg"),
+    companyName = "Company Name ltd",
+    agentOwnRef = Some("Agent Ref")
   )
 
   private val clientNoAgentRef: ClientList = ClientList(
-    utr = "123456789", companyRegNo = Some("Company Reg"), companyName = "Company Name ltd", agentOwnRef = None
+    utr = "123456789",
+    companyRegNo = Some("Company Reg"),
+    companyName = "Company Name ltd",
+    agentOwnRef = None
   )
 
   "AddOrChangeClientReferenceSummary" - {
@@ -86,7 +91,9 @@ class ManageClientReferenceSummarySpec extends SpecBase {
           clientNoAgentRef.agentOwnRef.getOrElse("")
         )
 
-        result(2).actions.get.items.map(_.content.asHtml.toString()).mkString must include(msgs("manageClientReference.add"))
+        result(2).actions.get.items.map(_.content.asHtml.toString()).mkString must include(
+          msgs("manageClientReference.add")
+        )
       }
     }
   }
