@@ -29,14 +29,13 @@ class AllClientsService @Inject()(
                                    allClientsConnector: AllClientsConnector
                                  ) extends Logging {
 
-  def getAllClients(implicit
+  def getAllClients(start: Int)(implicit
                                                                                                                hc: HeaderCarrier
   ): Future[AllClients] = {
     logger.info(
-      s"Calling connector for getting All Clients"
+      s"Calling connector for getting All Clients with start: $start"
     )
-
-
-    allClientsConnector.getAllClients()
+    
+    allClientsConnector.getAllClients(start)
   }
 }

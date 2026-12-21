@@ -138,7 +138,7 @@ object PageBreadcrumbs {
       )
     )
 
-  def viewClient(journeyId: Option[String])(implicit
+  def viewClient(page: Option[Int], journeyId: Option[String])(implicit
     messages: Messages
   ): Breadcrumbs =
     Breadcrumbs(
@@ -154,8 +154,8 @@ object PageBreadcrumbs {
         BreadcrumbsItem(
           content = Text(messages("breadcrumbs.ViewClients")),
           href = Some(
-            controllers.manageClient.routes.AllClientsController
-              .onPageLoad(journeyId)
+            controllers.manageClient.routes.ClientListController
+              .onPageLoad(page, journeyId)
               .url
           )
         )

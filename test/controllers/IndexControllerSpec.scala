@@ -188,7 +188,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
         "must save all clients in the session and show the agent home with clients" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -201,7 +201,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
         "must show the agent home without clients when the client list is empty" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -211,7 +211,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
         "must still load the page, without clients, when the clients cannot be retrieved" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]()))
+          when(service.getAllClients(1)(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
@@ -229,19 +229,19 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           val oldClients                = AllClients(1, List(ClientList("1111111111", None, "Old Ltd", None)), List("O"))
           val existing                  = UserAnswers(userId, clientLists = oldClients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          verify(service).getAllClients(any[HeaderCarrier]())
+          verify(service).getAllClients(1)(any[HeaderCarrier]())
           verify(sessionService).addClients(userId, clients.clientList)
         }
 
         "must store the clients when the session exists but has none stored" in {
           val (sessionService, service) = mocks(Some(UserAnswers(userId)))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -252,7 +252,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
         "must replace stored clients with an empty list and show the agent home without clients" in {
           val existing                  = UserAnswers(userId, clientLists = clients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -264,7 +264,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           val existing                  =
             UserAnswers(userId, journeys = Map("tab-1" -> JourneyAnswers(Json.obj("answer" -> "value"), Instant.now)))
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(1)(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -276,7 +276,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
         "must keep the previously stored clients and still load the page when the refresh fails" in {
           val existing                  = UserAnswers(userId, clientLists = clients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]()))
+          when(service.getAllClients(1)(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
@@ -288,7 +288,7 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
         "must show no clients when the refresh fails and none were stored" in {
           val (sessionService, service) = mocks(Some(UserAnswers(userId)))
-          when(service.getAllClients(any[HeaderCarrier]()))
+          when(service.getAllClients(1)(any[HeaderCarrier]()))
             .thenReturn(Future.failed(new RuntimeException("boom")))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)

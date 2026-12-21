@@ -37,7 +37,7 @@ import utils.PaginationHelper
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class AllClientsController @Inject() (
+class ClientListController @Inject()(
   val controllerComponents: MessagesControllerComponents,
   ctActions: CTActions,
   formProvider: ClientListFormProvider,
@@ -65,7 +65,7 @@ class AllClientsController @Inject() (
             println("TEST1: " + page)
             val vm = AllClientsViewModel.convertToViewModel(
               allClients,
-              pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+              pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
               page,
               journeyId
             )
@@ -128,7 +128,7 @@ class AllClientsController @Inject() (
       .flatMap { allClients =>
         val vm = AllClientsViewModel.convertToViewModel(
           allClients,
-          pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+          pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
           page,
           journeyId
         )
@@ -146,7 +146,7 @@ class AllClientsController @Inject() (
                 clientByName =>
                   val vm = AllClientsViewModel.convertToViewModel(
                     clientByName,
-                    pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
                     page,
                     journeyId
                   )
@@ -157,7 +157,7 @@ class AllClientsController @Inject() (
                 clientByUtr =>
                   val vm = AllClientsViewModel.convertToViewModel(
                     clientByUtr,
-                    pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
                     page,
                     journeyId
                   )
@@ -168,7 +168,7 @@ class AllClientsController @Inject() (
                 clientByCrn =>
                   val vm = AllClientsViewModel.convertToViewModel(
                     clientByCrn,
-                    pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
                     page,
                     journeyId
                   )
@@ -179,7 +179,7 @@ class AllClientsController @Inject() (
                 clientsByAgentOwnRef =>
                   val vm = AllClientsViewModel.convertToViewModel(
                     clientsByAgentOwnRef,
-                    pageUrl = pageNumber => routes.AllClientsController.onPageLoad(page).url,
+                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
                     page,
                     journeyId
                   )

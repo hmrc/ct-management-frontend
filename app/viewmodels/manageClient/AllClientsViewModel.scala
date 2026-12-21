@@ -48,7 +48,8 @@ object AllClientsViewModel {
   def convertToViewModel(
     allClients: AllClients,
     pageUrl: Int => String,
-    requestedPage: Option[Int]
+    requestedPage: Option[Int],
+    journeyId: Option[String]
   )(implicit messages: Messages): AllClientsViewModel = {
     
     val allClientRows = allClients.clientList.map { clientList =>
@@ -59,8 +60,8 @@ object AllClientsViewModel {
         clientReference = clientList.agentOwnRef.getOrElse(emptyString),
         action = messages("clientList.action.delete"),
         isLink = true,
-        hrefClientName = Some(controllers.manageClient.routes.AllClientsController.selectClient(clientList.utr)),
-        hrefDelete = Some(controllers.manageClient.routes.AllClientsController.onPageLoad(None)) //TODO Change href when Delete Client screen is implemented
+        hrefClientName = Some(controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr)),
+        hrefDelete = Some(controllers.manageClient.routes.ClientListController.onPageLoad(None)) //TODO Change href when Delete Client screen is implemented
       )
     }
 

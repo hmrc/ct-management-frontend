@@ -134,7 +134,7 @@ class IndexController @Inject() (
   private def refreshAllClients(session: UserAnswers)(implicit
     hc: HeaderCarrier
   ): Future[Boolean] =
-    allClientsService.getAllClients
+    allClientsService.getAllClients(0)
       .flatMap { allClients =>
         sessionManagementService
           .addClients(session.id, allClients.clientList)

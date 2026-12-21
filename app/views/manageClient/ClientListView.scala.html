@@ -41,7 +41,7 @@
 )
 
 
-@(viewModel: AllClientsViewModel, form: Form[_], form2: Form[_])(implicit request: Request[_], messages: Messages)
+@(viewModel: AllClientsViewModel, form: Form[_], form2: Form[_], journeyId: Option[String])(implicit request: Request[_], messages: Messages)
 
 
     @layout(pageTitle = titleNoForm(messages("clientList.title"))) {
@@ -65,7 +65,7 @@
             @govukErrorSummary(ErrorSummaryViewModel(form2))
         }
 
-        @formHelper(action = controllers.manageClient.routes.AllClientsController.onSubmit(None)) {
+        @formHelper(action = controllers.manageClient.routes.ClientListController.onSubmit(None, journeyId)) {
 
             @govukSelect(
                 Select(
@@ -117,7 +117,7 @@
                 ).asSecondaryButton()
             )
 
-            @link(messages("clientList.clearSearch"), href = controllers.manageClient.routes.AllClientsController.onPageLoad(None).url, isLink = true, extraClasses = "govuk-body govuk-!-margin-left-2 govuk-!-display-inline-block govuk-!-margin-top-2 govuk-!-margin-bottom-9")
+            @link(messages("clientList.clearSearch"), href = controllers.manageClient.routes.ClientListController.onPageLoad(None, journeyId).url, isLink = true, extraClasses = "govuk-body govuk-!-margin-left-2 govuk-!-display-inline-block govuk-!-margin-top-2 govuk-!-margin-bottom-9")
         }
 
         @if(viewModel.pagination.nonEmpty) {

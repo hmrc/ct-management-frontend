@@ -32,13 +32,13 @@ class AllClientsConnector @Inject()(http: HttpClientV2, appConfig: ServicesConfi
                                                                                    ec: ExecutionContext
 ) extends Logging {
 
-  def getAllClients(implicit
+  def getAllClients(start: Int)(implicit
     hc: HeaderCarrier
   ): Future[AllClients] = {
 
     val base = appConfig.baseUrl("corporation-tax")
 
-    val url: URL = url"$base/corporation-tax/all-clients"
+    val url: URL = url"$base/corporation-tax/all-clients?start=$start"
 
     http
       .get(url)

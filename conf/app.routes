@@ -25,9 +25,9 @@ GET         /unauthorised                                controllers.Unauthorise
 POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
 
 # Manage agent clientLists
-GET         /view-clients                                controllers.manageClient.AllClientsController.onPageLoad(page: Option[Int])
-POST        /view-clients                                controllers.manageClient.AllClientsController.onSubmit(page: Option[Int])
-GET         /view-clients/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None, utr: String)
+GET         /view-clients                                controllers.manageClient.ClientListController.onPageLoad(page: Option[Int], journeyId : Option[String] ?= None)
+POST        /view-clients                                controllers.manageClient.ClientListController.onSubmit(page: Option[Int], journeyId : Option[String] ?= None)
+GET         /view-clients/selected/:utr                                controllers.manageClient.ClientListController.selectClient(journeyId : Option[String] ?= None, utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(journeyId: Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)

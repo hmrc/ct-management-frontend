@@ -35,6 +35,8 @@ object Paginated {
   def paginate[A](items: Seq[A], requestedPage: Option[Int], pageSize: Int = defaultPageSize): Paginated[A] = {
     val totalPages = math.max(1, (items.size + pageSize - 1) / pageSize)
     val page       = requestedPage.getOrElse(1).max(1).min(totalPages)
+    println("TESTER1: " + requestedPage)
+    println("TESTER2: " + page)
     Paginated(items.slice((page - 1) * pageSize, page * pageSize), page, pageSize, items.size)
   }
 
