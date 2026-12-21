@@ -26,13 +26,13 @@ import play.api.mvc.AnyContent
 object JourneyAnswersHelper {
 
   def getSelectedClient(
-                         journeyId: Option[String],
-                         userAnswers: UserAnswers
-                       ): Option[(String, ClientList)] =
+    journeyId: Option[String],
+    userAnswers: UserAnswers
+  ): Option[(String, ClientList)] =
     for {
-      id <- journeyId
+      id      <- journeyId
       journey <- userAnswers.journeyAnswers(id)
-      client <- journey.get(AgentSelectedClientPage)
+      client  <- journey.get(AgentSelectedClientPage)
     } yield (id, client)
 
   def getJourneyAnswers(
@@ -45,5 +45,5 @@ object JourneyAnswersHelper {
           .journeyAnswers(journeyId)
           .toRight(JourneyAnswersNotFoundError(s"Cannot retrieve JourneyAnswers journeyId:$journeyId"))
     } yield (journeyAnswers, journeyId)
-    
+
 }

@@ -34,19 +34,20 @@ class ManageClientReferenceController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   view: ManageClientReferenceView
 ) extends FrontendBaseController
-    with I18nSupport with Logging{
+    with I18nSupport
+    with Logging {
 
   def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient { implicit request =>
     getSelectedClient(journeyId, request.userAnswers) match {
-          case None =>
-            logger.error("Cannot retrieve client from session data")
-            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      case None =>
+        logger.error("Cannot retrieve client from session data")
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
 
-          case Some(id, client) =>
-            val list = SummaryListViewModel(
-              rows = ManageClientReferenceSummary.rows(client, id)
-            )
-            Ok(view(list, id))
-        }
+      case Some(id, client) =>
+        val list = SummaryListViewModel(
+          rows = ManageClientReferenceSummary.rows(client, id)
+        )
+        Ok(view(list, id))
     }
   }
+}

@@ -35,7 +35,7 @@ import java.time.Instant
 class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
   private trait Fixture {
-    val mockRepository: SessionRepository = mock[SessionRepository]
+    val mockRepository: SessionRepository            = mock[SessionRepository]
     val mockSessionService: SessionManagementService = mock[SessionManagementService]
 
     val application: Application = applicationBuilderWithAuthGuard(true)
@@ -44,10 +44,10 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
     val utr = "12345678"
 
-    val testClientName = "Rubix Solutions"
+    val testClientName  = "Rubix Solutions"
     val testAgentOwnRef = Some("REF-01")
 
-    private val client = ClientList(utr, None, testClientName, testAgentOwnRef)
+    private val client      = ClientList(utr, None, testClientName, testAgentOwnRef)
     private val clientNoRef = ClientList(utr, None, testClientName, None)
 
     private val now = Instant.parse("2026-01-01T00:00:00Z")
@@ -80,8 +80,10 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
       journeys = journeysNoRef
     )
 
-    val onPageLoad: String = controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(Some(journeyId)).url
-    val onPageLoadWithoutJourneyId: String = controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(None).url
+    val onPageLoad: String                 =
+      controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(Some(journeyId)).url
+    val onPageLoadWithoutJourneyId: String =
+      controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(None).url
 
     val fakeDataRequest: DataRequest[AnyContent] =
       DataRequest(
@@ -92,7 +94,6 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
         irAgentReference = Some("IR-AGENT-REF")
       )
   }
-
 
   "ManageClientReferenceController" - {
 
@@ -125,7 +126,7 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
         running(application) {
 
           val request = FakeRequest(GET, onPageLoad)
-          val result = route(application, request).value
+          val result  = route(application, request).value
 
           val page = contentAsString(result)
 
@@ -143,7 +144,7 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
         running(application) {
 
           val request = FakeRequest(GET, onPageLoad)
-          val result = route(application, request).value
+          val result  = route(application, request).value
 
           val page = contentAsString(result)
 
@@ -155,7 +156,7 @@ class ManageClientReferenceControllerSpec extends SpecBase with MockitoSugar {
       }
 
       "must redirect to journey recovery when journey id is missing " in new Fixture {
-        val emptyUserAnswers: UserAnswers = UserAnswers("id")
+        val emptyUserAnswers: UserAnswers     = UserAnswers("id")
         override val application: Application = applicationBuilderWithAuthGuard(true, Some(emptyUserAnswers))
           .build()
 
