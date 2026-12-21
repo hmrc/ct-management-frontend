@@ -12,6 +12,7 @@ site.signIn = Sign in
 site.govuk = GOV.UK
 site.confirm = Confirm
 site.edit = Edit
+site.delete = Delete
 
 date.day = Day
 date.month = Month
@@ -110,7 +111,13 @@ addOrChangeClientReference.error.utrMatch = The client reference you have entere
 addOrChangeClientReference.error.regex = The client reference you have entered is in the wrong format. Please check.
 addOrChangeClientReference.checkYourAnswersLabel = Client reference
 
-
 manageClient.deleteClient.title = Delete client
 manageClient.deleteClient.heading = Delete client({0})?
 manageClient.deleteClient.error.required = Confirm that you want to delete {0}
+
+manageClientReference.heading = Manage your client reference
+manageClientReference.title = Manage your client reference
+manageClientReference.name = Client name
+manageClientReference.utr = Corporation Tax reference
+manageClientReference.agentOwnRef = Client reference
+manageClientReference.add = Add client reference
