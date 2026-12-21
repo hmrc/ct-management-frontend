@@ -18,14 +18,15 @@ package controllers.manageClient
 
 import controllers.actions.*
 import models.manageClient.ClientList
-import pages.manageClient.AgentSelectedClientPage
+import play.api.Logging
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.checkAnswers.ManageClientReferenceSummary
 import viewmodels.govuk.all.SummaryListViewModel
+import utils.JourneyAnswersHelper
+import utils.JourneyAnswersHelper.getSelectedClient
 import views.html.manageClient.ManageClientReferenceView
-
 import javax.inject.Inject
 
 class ManageClientReferenceController @Inject() (
@@ -33,28 +34,19 @@ class ManageClientReferenceController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   view: ManageClientReferenceView
 ) extends FrontendBaseController
-    with I18nSupport {
+    with I18nSupport with Logging{
 
   def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient { implicit request =>
+    getSelectedClient(journeyId, request.userAnswers) match {
+          case None =>
+            logger.error("Cannot retrieve client from session data")
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
 
-    val selectedClient = for {
-      id      <- journeyId
-      journey <- request.userAnswers.journeyAnswers(id)
-      client  <- journey.get(AgentSelectedClientPage)
-    } yield (id, client)
-
-    selectedClient match {
-      case Some(id, client) =>
-        val list = SummaryListViewModel(
-          rows = ManageClientReferenceSummary.rows(client, id)
-        )
-
-        Ok(view(list, id))
-
-      case None =>
-        Redirect(
-          controllers.routes.JourneyRecoveryController.onPageLoad()
-        )
+          case Some(id, client) =>
+            val list = SummaryListViewModel(
+              rows = ManageClientReferenceSummary.rows(client, id)
+            )
+            Ok(view(list, id))
+        }
     }
   }
-}
