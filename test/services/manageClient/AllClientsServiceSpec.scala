@@ -17,12 +17,13 @@
 package services.manageClient
 
 import base.SpecBase
-import connectors.manageClient.ClientListConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.{AllClients, ClientList}
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import uk.gov.hmrc.http.HeaderCarrier
 
+import org.mockito.ArgumentMatchers.{any, anyInt, anyString}
 import scala.concurrent.{ExecutionContext, Future}
 
 class AllClientsServiceSpec extends SpecBase with MockitoSugar {
@@ -30,21 +31,29 @@ class AllClientsServiceSpec extends SpecBase with MockitoSugar {
   implicit val ec: ExecutionContext = ExecutionContext.global
   implicit val hc: HeaderCarrier    = HeaderCarrier()
 
-  private val clients = AllClients(1, List(ClientList("1234567890", None, "Acme Ltd", None)), List("A"))
+  private val clients = AllClients(
+    1,
+    List(ClientList("1234567890", None, "Acme Ltd", None)),
+    List("A")
+  )
 
   "AllClientsService" - {
 
     "must return the clients from the connector" in {
-      val connector = mock[ClientListConnector]
-      when(connector.getAllClients()).thenReturn(Future.successful(clients))
+      val connector = mock[AllClientsConnector]
+
+      when(connector.getAllClients(anyInt(), anyInt(), anyInt(), anyString())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(clients))
 
       new AllClientsService(connector).getAllClients.futureValue mustBe clients
     }
 
     "must pass on a failure from the connector" in {
       val error     = new RuntimeException("boom")
-      val connector = mock[ClientListConnector]
-      when(connector.getAllClients()).thenReturn(Future.failed(error))
+      val connector = mock[AllClientsConnector]
+
+      when(connector.getAllClients(anyInt(), anyInt(), anyInt(), anyString())(any[HeaderCarrier]))
+        .thenReturn(Future.failed(error))
 
       new AllClientsService(connector).getAllClients.failed.futureValue mustBe error
     }
