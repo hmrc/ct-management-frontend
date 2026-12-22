@@ -23,63 +23,95 @@ import play.api.Application
 import play.api.i18n.{Lang, Messages, MessagesApi, MessagesImpl}
 import play.api.test.FakeRequest
 import views.html.manageClient.ClientDeletedView
+import scala.jdk.CollectionConverters.*
 
 class ClientDeletedViewSpec extends SpecBase {
 
-  val application: Application = applicationBuilder().build()
-  val view: ClientDeletedView  = application.injector.instanceOf[ClientDeletedView]
+  val application: Application =
+    applicationBuilder().build()
 
-  implicit val messagesApi: MessagesApi = application.injector.instanceOf[MessagesApi]
-  implicit val messages: Messages       = MessagesImpl(Lang.defaultLang, messagesApi)
+  val view: ClientDeletedView =
+    application.injector.instanceOf[ClientDeletedView]
 
-  implicit val request: FakeRequest[_] = FakeRequest()
+  implicit val messagesApi: MessagesApi =
+    application.injector.instanceOf[MessagesApi]
 
-  private val clientId      = "ACY-001"
-  private val clientListUrl = "/clients/clientList" // TODO placeholder, update when the real route exists
+  implicit val messages: Messages =
+    MessagesImpl(Lang.defaultLang, messagesApi)
+
+  private val journeyId = "tab-1"
+
+  implicit val request: FakeRequest[?] =
+    FakeRequest("GET", s"/?journeyId=$journeyId")
+
+  private val clientId = "ACY-001"
+
+  private val clientListUrl =
+    controllers.manageClient.routes.AllClientsController
+      .onPageLoad(Some(journeyId))
+      .url
 
   def render(id: String): Document =
-    Jsoup.parse(view(id)(request, messages).toString)
+    Jsoup.parse(view(id, journeyId)(request, messages).toString)
 
   "ClientDeletedView" - {
 
     "render the page title" in {
+
       val doc = render(clientId)
 
       doc.title() must include(messages("clientDeleted.title"))
     }
 
     "render the confirmation heading" in {
+
       val doc = render(clientId)
 
-      doc.select("h1").text() must include(messages("clientDeleted.heading"))
+      doc.select("h1").text() must include(
+        messages("clientDeleted.heading")
+      )
     }
 
     "render the confirmation message with the client id" in {
+
       val doc = render(clientId)
 
-      doc.body().text() must include(messages("clientDeleted.panel.body", clientId))
+      doc.body().text() must include(
+        messages("clientDeleted.panel.body", clientId)
+      )
     }
 
     "render the what happens next heading" in {
+
       val doc = render(clientId)
 
-      doc.select("h2").text() must include(messages("clientDeleted.whatHappensNext"))
+      doc.select("h2").text() must include(
+        messages("clientDeleted.whatHappensNext")
+      )
     }
 
     "render the delay message" in {
+
       val doc = render(clientId)
 
-      doc.body().text() must include(messages("clientDeleted.delay"))
+      doc.body().text() must include(
+        messages("clientDeleted.delay")
+      )
     }
 
-    "render a link back to the client list" in {
-      val link = render(clientId).select(s"a[href=$clientListUrl]")
+    "render a link back to the client list with the journey ID" in {
 
-      link.size() mustBe 1
-      link.text() mustBe messages("clientDeleted.backToClients")
+      val link = render(clientId)
+        .select("a")
+        .asScala
+        .find(_.text() == messages("clientDeleted.backToClients"))
+        .value
+
+      link.attr("href") mustEqual clientListUrl
     }
 
     "escape the client id" in {
+
       val doc = render("<script>alert(1)</script>")
 
       doc.select("script").text() mustNot include("alert(1)")

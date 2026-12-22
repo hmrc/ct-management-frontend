@@ -15,7 +15,7 @@
  *@
 
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.{HtmlContent, Text}
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.panel.Panel
 @import viewmodels.PageBreadcrumbs
 @import views.html.components.*
@@ -30,25 +30,27 @@
   govukBreadcrumbs: GovukBreadcrumbs
 )
 
-@(clientId: String)(implicit request: Request[_], messages: Messages)
+@(clientCompanyName: String, journeyId: String)(implicit request: Request[?], messages: Messages)
 
-@layout(pageTitle = messages("clientDeleted.title"),
-  breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)){
+@layout(
+  pageTitle = messages("clientDeleted.title"),
+  breadcrumbs = Some(PageBreadcrumbs.clientDeleted(journeyId))
+) {
 
   @govukPanel(Panel(
-    title   = Text(messages("clientDeleted.heading")),
-    content = Text(messages("clientDeleted.panel.body", clientId))
+    title = Text(messages("clientDeleted.heading")),
+    content = Text(messages("clientDeleted.panel.body", clientCompanyName))
   ))
+
   @h2(messages("clientDeleted.whatHappensNext"))
+
   @paragraph(messages("clientDeleted.delay"))
-  @*TODO: update correct hrefs*@
+
   @link(
     messages("clientDeleted.backToClients"),
-    "/clients/clientList",
+    controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)).url,
     true,
     false,
     "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
   )
-
-
 }

@@ -16,17 +16,26 @@
 
 package base
 
-import controllers.actions._
+import controllers.actions.*
 import models.UserAnswers
+import models.agentValidation.HasClient
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.when
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.{OptionValues, TryValues}
+import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.Application
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
+import services.agentValidation.HasClientService
+import services.session.SessionManagementService
+import uk.gov.hmrc.http.HeaderCarrier
+
+import scala.concurrent.Future
 
 trait SpecBase
     extends AnyFreeSpec
@@ -37,6 +46,8 @@ trait SpecBase
     with IntegrationPatience {
 
   val userAnswersId: String = "id"
+
+  val mockSessionService: SessionManagementService = mock[SessionManagementService]
 
   def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId)
 
@@ -66,4 +77,25 @@ trait SpecBase
         bind[IdentifierAction].to(identifier),
         bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
       )
+
+  protected def applicationBuilderWithAuthGuard(
+    isAgent: Boolean,
+    answers: Option[UserAnswers] = None,
+    sessionService: SessionManagementService = mock[SessionManagementService],
+    hasClientService: HasClientService = mock[HasClientService]
+  ): GuiceApplicationBuilder = {
+
+    when(sessionService.get(any[String]())).thenReturn(Future.successful(answers))
+    when(hasClientService.getHasClient(any[Option[Long]]())(any[HeaderCarrier]))
+      .thenReturn(Future.successful(HasClient(true)))
+    new GuiceApplicationBuilder()
+      .overrides(
+        bind[IdentifierAction].toInstance(
+          new StubIdentifierAction(irAgentReference = if (isAgent) Some("ABC123") else None)
+        ),
+        bind[SessionManagementService].toInstance(sessionService),
+        bind[HasClientService].toInstance(hasClientService)
+      )
+  }
+
 }

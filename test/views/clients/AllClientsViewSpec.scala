@@ -48,7 +48,9 @@ class AllClientsViewSpec extends SpecBase {
     "must preserve the journey ID in client selection links" in {
       val doc      = render(clients, Some("tab-1"))
       val expected =
-        controllers.manageClient.routes.AllClientsController.selectClient(Some("tab-1"), clients.head.utr).url
+        controllers.manageClient.routes.AllClientsController
+          .selectClient(Some("tab-1"), clients.head.utr, isDelete = Some(false))
+          .url
       doc.select("tbody a").first().attr("href") mustBe expected
     }
 

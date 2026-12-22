@@ -41,7 +41,7 @@ object WriteToCSV {
     writer.toString
   }
 
-  // This method prevents Formula injection in CSV by adding `(backtick) in front of the first character if it starts with +=@-
+  // This method prevents Formula injection in CSV by adding '(speech mark ) in front of the first character if it starts with +=@-
   private[utils] def csvEscape(raw: String): String =
     if (raw.isBlank) {
       raw
