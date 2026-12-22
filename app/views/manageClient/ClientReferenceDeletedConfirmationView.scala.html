@@ -41,14 +41,16 @@
   ))
   @h2(messages("clientRefDeleted.whatHappensNext"))
   @paragraph(messages("clientRefDeleted.delay"))
-  @*TODO: update correct hrefs*@
-  @link(
-    messages("clientRefDeleted.backToClients"),
-    controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)).url,
-    true,
-    false,
-    "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
-  )
+
+  <p class="govuk-body">
+    @link(
+      messages("clientRefDeleted.backToClients"),
+      controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)).url,
+      true,
+      false,
+      "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"
+    )
+  </p>
 
 
 }

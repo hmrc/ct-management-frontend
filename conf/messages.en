@@ -117,4 +117,4 @@ manageClient.deleteClientReference.error.required = Please select an option
 
 manageClient.deleteClient.title = Delete client
 manageClient.deleteClient.heading = Delete client({0})?
-manageClient.deleteClient.error.required = Confirm that you want to delete reference of the client {0}
+manageClient.deleteClient.error.required = Please select an option
