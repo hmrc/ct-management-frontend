@@ -112,7 +112,7 @@ addOrChangeClientReference.error.regex = The client reference you have entered i
 addOrChangeClientReference.checkYourAnswersLabel = Client reference
 
 manageClient.deleteClient.title = Delete client
-manageClient.deleteClient.heading = Delete client({0})?
+manageClient.deleteClient.heading = Delete client ({0})?
 manageClient.deleteClient.error.required = Confirm that you want to delete {0}
 
 manageClientReference.heading = Manage your client reference
