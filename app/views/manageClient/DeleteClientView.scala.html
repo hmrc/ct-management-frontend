@@ -47,15 +47,10 @@
                 @govukErrorSummary(ErrorSummaryViewModel(form))
             }
 
-            @hmrcPageHeading(PageHeading(
-                text           = messages("manageClient.deleteClient.heading", clientName),
-                headingClasses = Some("govuk-heading-l")
-            ))
-
             @govukRadios(
                 RadiosViewModel(
                     field = form("value"),
-                    legend = Legend(),
+                    legend = LegendViewModel(messages("manageClient.deleteClient.heading", clientName)).asPageHeading(size = Large),
                     items = Seq(
                         RadioItem(
                             value = Some("true"),
