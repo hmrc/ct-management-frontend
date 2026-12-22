@@ -20,7 +20,7 @@ import models.manageClient.ClientList
 import pages.QuestionPage
 import play.api.libs.json.JsPath
 
-case object DeletedClientReferencePage extends QuestionPage[ClientList] {
+case object DeleteClientReferencePage extends QuestionPage[ClientList] {
   override def path: JsPath     = JsPath \ toString
   override def toString: String = "deletedClientReference"
 }

@@ -17,7 +17,7 @@
 package controllers.manageClient
 
 import controllers.actions.*
-import pages.manageClient.AgentSelectedClientPage
+import pages.manageClient.{AgentSelectedClientPage, DeleteClientReferencePage}
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -36,9 +36,11 @@ class ClientReferenceDeleteConfirmationController @Inject() (
     ctActions.agentClient { implicit request =>
 
       val selectedClient = for {
-        id      <- journeyId
-        journey <- request.userAnswers.journeyAnswers(id)
-        client  <- journey.get(AgentSelectedClientPage)
+        id            <- journeyId
+        journey       <- request.userAnswers.journeyAnswers(id)
+        client        <- journey.get(AgentSelectedClientPage)
+        deletedClient <- journey.get(DeleteClientReferencePage)
+        if deletedClient.utr == client.utr
       } yield (id, client)
 
       selectedClient match {
