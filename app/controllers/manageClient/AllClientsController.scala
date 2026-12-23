@@ -81,7 +81,7 @@ class AllClientsController @Inject() (
               Redirect(routes.DeleteClientController.onPageLoad(Some(id)))
 
             case Some(id) =>
-              Redirect(routes.ViewClientController.onPageLoad(Some(id)))
+              Redirect(routes.ManageClientReferenceController.onPageLoad(Some(id)))
 
             case None =>
               Redirect(

@@ -53,8 +53,7 @@ object ManageClientReferenceSummary {
               ),
               ActionItemViewModel(
                 "site.delete",
-                // TODO DTR-6489 update to delete client controller
-                controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(Some(journeyId)).url
+                controllers.manageClient.routes.DeleteClientReferenceController.onPageLoad(Some(journeyId)).url
               )
             )
           )

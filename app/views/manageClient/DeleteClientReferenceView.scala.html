@@ -14,7 +14,6 @@
  * limitations under the License.
  *@
 
-@import uk.gov.hmrc.hmrcfrontend.views.html.components.{HmrcPageHeading, PageHeading}
 @import views.html.components._
 @import viewmodels.PageBreadcrumbs
 @import viewmodels.manageClient.DeleteClientReferenceViewModel
@@ -24,7 +23,6 @@
   formHelper: FormWithCSRF,
   govukErrorSummary: GovukErrorSummary,
   govukRadios: GovukRadios,
-  hmrcPageHeading: HmrcPageHeading,
   govukButton: GovukButton
 )
 
@@ -56,14 +54,6 @@
         ErrorSummaryViewModel(model.form)
       )
     }
-
-    @hmrcPageHeading(PageHeading(
-      text = messages(
-        "manageClient.deleteClientReference.heading",
-        model.clientName
-      ),
-      headingClasses = Some("govuk-heading-l")
-    ))
 
     @govukRadios(model.radios)
 

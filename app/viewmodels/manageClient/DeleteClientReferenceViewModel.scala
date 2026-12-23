@@ -23,7 +23,7 @@ import play.api.i18n.Messages
 import play.api.mvc.Call
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 import uk.gov.hmrc.govukfrontend.views.viewmodels.radios.{RadioItem, Radios}
-import uk.gov.hmrc.govukfrontend.views.viewmodels.fieldset.Legend
+import viewmodels.LegendSize
 import viewmodels.govuk.all.*
 
 case class DeleteClientReferenceViewModel(
@@ -49,7 +49,9 @@ object DeleteClientReferenceViewModel {
       journeyId = journeyId,
       radios = RadiosViewModel(
         field = form("value"),
-        legend = Legend(),
+        legend = LegendViewModel(
+          messages("manageClient.deleteClientReference.heading", client.companyName)
+        ).asPageHeading(LegendSize.Large),
         items = Seq(
           RadioItem(
             value = Some("true"),

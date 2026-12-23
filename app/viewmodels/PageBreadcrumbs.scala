@@ -62,20 +62,11 @@ object PageBreadcrumbs {
           )
         ),
         BreadcrumbsItem(
-          content = Text(messages("breadcrumbs.clientsName")),
-          href = Some(
-            controllers.manageClient.routes.ViewClientController
-              .onPageLoad(Some(journeyId))
-              .url
-          )
-        ),
-        BreadcrumbsItem(
           content = Text(messages("breadcrumbs.manageClient")),
           href = Some(
-            ""
-            // todo update the ManageClientController when developed
-            // controllers.manageClient.routes.ManageClientController
-            //  .onPageLoad(Some(journeyId)).url
+            controllers.manageClient.routes.ManageClientReferenceController
+              .onPageLoad(Some(journeyId))
+              .url
           )
         )
       )
@@ -163,8 +154,7 @@ object PageBreadcrumbs {
               .onPageLoad(Some(journeyId))
               .url
           )
-        ),
-        BreadcrumbsItem(content = Text(messages("breadcrumbs.clientsName")), href = Some("/clients/clientName"))
+        )
       )
     )
 }

@@ -104,7 +104,7 @@ class DeleteClientReferenceController @Inject() (
                 case DeleteClientReference.No =>
                   Future.successful(
                     Redirect(
-                      routes.ViewClientController.onPageLoad(Some(id))
+                      routes.ManageClientReferenceController.onPageLoad(Some(id))
                     )
                   )
               }

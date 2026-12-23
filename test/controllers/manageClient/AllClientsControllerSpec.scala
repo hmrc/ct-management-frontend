@@ -159,7 +159,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-1"))
             .url
 
@@ -204,7 +204,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-1"))
             .url
 
@@ -224,7 +224,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-1"))
             .url
 
@@ -258,7 +258,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-1"))
             .url
 
@@ -286,7 +286,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-2"))
             .url
 
@@ -313,7 +313,7 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
+          controllers.manageClient.routes.ManageClientReferenceController
             .onPageLoad(Some("tab-1"))
             .url
 
