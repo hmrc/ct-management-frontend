@@ -34,8 +34,6 @@ import scala.concurrent.Future
 
 class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
 
-  private val updatedRef = "newRef"
-
   // must match the hardcoded client in the controller until the session lookup replaces it
   private val client: ClientList = ClientList(
     utr = "123456789",
@@ -77,7 +75,7 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   }
 
   private lazy val onPageLoadUrl =
-    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(updatedRef).url
+    controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(Some(journeyId)).url
 
   private lazy val onSubmitUrl =
     controllers.manageClient.routes.ConfirmClientReferenceController.onSubmit().url
@@ -97,7 +95,6 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           page must include("Client reference")
           page must include("Edit")
-          page must include(updatedRef)
         }
       }
     }

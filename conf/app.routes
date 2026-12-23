@@ -38,10 +38,10 @@ POST        /view-clients/delete-client                                         
 
 GET         /download-client-list                                                                                                controllers.manageClient.DownloadClientListController.downloadClientList(start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
 
-GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference                                         controllers.manageClient.ConfirmClientReferenceController.onPageLoad(updatedRef: String)
+GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference                                         controllers.manageClient.ConfirmClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
 POST        /view-clients/client-name/manage-your-client-reference/confirm-client-reference                                         controllers.manageClient.ConfirmClientReferenceController.onSubmit()
 
 GET        /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                     controllers.manageClient.AddOrChangeClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
-POST       /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit()
+POST       /view-clients/client-name/manage-your-client-reference/add-or-change-client-reference                        controllers.manageClient.AddOrChangeClientReferenceController.onSubmit(journeyId : Option[String] ?= None)
 
 GET        /view-clients/client-name/manage-your-client-reference                                                           controllers.manageClient.ManageClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)

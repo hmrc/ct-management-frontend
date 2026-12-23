@@ -50,10 +50,12 @@ class AddOrChangeClientReferenceViewSpec extends SpecBase {
     agentOwnRef = Some("agent own ref for client")
   )
 
+  private val journeyId = "tab-1"
+
   private val form = formProvider(client.utr)
 
   def render(form: Form[_]): Document =
-    Jsoup.parse(view(form)(request, messages).toString)
+    Jsoup.parse(view(form, journeyId)(request, messages).toString)
 
   "AddOrChangeClientView" - {
 
