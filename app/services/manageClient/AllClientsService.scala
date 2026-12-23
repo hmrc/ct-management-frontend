@@ -17,7 +17,7 @@
 // TODO: Temporary impl to test if the client list can be loaded
 package services.manageClient
 
-import connectors.manageClient.ClientListConnector
+import connectors.manageClient.AllClientsConnector
 import models.manageClient.AllClients
 import play.api.Logging
 import uk.gov.hmrc.http.HeaderCarrier
@@ -26,11 +26,11 @@ import javax.inject.Inject
 import scala.concurrent.Future
 
 class AllClientsService @Inject() (
-  connector: ClientListConnector
+  connector: AllClientsConnector
 ) extends Logging {
 
   def getAllClients(implicit hc: HeaderCarrier): Future[AllClients] = {
     logger.info("Getting the clientlist for agent")
-    connector.getAllClients()
+    connector.getAllClients(0, 0, 0, "ASC")
   }
 }

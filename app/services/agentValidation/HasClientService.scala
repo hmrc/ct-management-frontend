@@ -35,23 +35,11 @@ class HasClientService @Inject() (
       s"Calling HasClientConnector" + connector
     )
     utr match {
-      // TODO when local testing is completed rollback to the org version form git
-      case Some(value) => getHasClient(value)
+      case Some(value) => connector.hasClient(value)
       case None        =>
         Future.failed(new IllegalArgumentException(s"Invalid format provided for utr:$utr"))
     }
 
   }
 
-  /** These UTRs 8754000131,8754000038 and 1543423743 return false values
-    */
-  private def getHasClient(utr: Long): Future[HasClient] =
-    utr match {
-      case 8901324101L => Future.successful(HasClient(true))
-      case 8754000131L => Future.successful(HasClient(false))
-      case 8754000038L => Future.successful(HasClient(false))
-      case 1543423743L => Future.successful(HasClient(false))
-      case 8754000130L => Future.successful(HasClient(true))
-      case _           => Future.successful(HasClient(true))
-    }
 }

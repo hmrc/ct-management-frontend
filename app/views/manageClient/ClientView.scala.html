@@ -20,7 +20,7 @@
 
 @this(
   layout: templates.Layout,
-   appConfig: FrontendAppConfig
+  appConfig: FrontendAppConfig
 )
 
 @(client: ClientList, journeyId: String)(implicit request: Request[_], messages: Messages)
@@ -29,36 +29,62 @@
 
   <h1 class="govuk-heading-xl">@messages("client.heading")</h1>
 
-
-    <table class="govuk-table">
-      <thead class="govuk-table__head">
+  <table class="govuk-table">
+    <thead class="govuk-table__head">
       <tr class="govuk-table__row">
         <th scope="col" class="govuk-table__header">@messages("client.companyName")</th>
         <th scope="col" class="govuk-table__header">@messages("client.utr")</th>
         <th scope="col" class="govuk-table__header">@messages("client.companyRegNo")</th>
         <th scope="col" class="govuk-table__header">@messages("client.agentOwnRef")</th>
       </tr>
-      </thead>
-      <tbody class="govuk-table__body">
+    </thead>
 
-        <tr class="govuk-table__row">
-          <td class="govuk-table__cell">
-            <a class="govuk-link"
-               href="@controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad().url">
-              @client.companyName
+    <tbody class="govuk-table__body">
+      <tr class="govuk-table__row">
+
+        <td class="govuk-table__cell">
+          @client.companyName
+        </td>
+
+        <td class="govuk-table__cell">
+          @client.utr
+        </td>
+
+        <td class="govuk-table__cell">
+          @client.companyRegNo.getOrElse("")
+        </td>
+
+        <td class="govuk-table__cell">
+
+          @client.agentOwnRef.getOrElse("")
+
+          <a class="govuk-link govuk-!-margin-left-2"
+             href="@controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(Some(journeyId)).url">
+            @if(client.agentOwnRef.exists(_.nonEmpty)) {
+              @messages("site.edit")
+            } else {
+              @messages("site.add")
+            }
+          </a>
+
+          @if(client.agentOwnRef.exists(_.nonEmpty)) {
+            <a class="govuk-link govuk-!-margin-left-2"
+               href="@controllers.manageClient.routes.DeleteClientReferenceController.onPageLoad(Some(journeyId)).url">
+              @messages("site.delete")
             </a>
-          </td>
-          <td class="govuk-table__cell">@client.utr</td>
-          <td class="govuk-table__cell">@client.companyRegNo.getOrElse("")</td>
-          <td class="govuk-table__cell">@client.agentOwnRef.getOrElse("")</td>
-        </tr>
+          }
 
-      </tbody>
-    </table>
-    <p class="govuk-body">
-  <a class="govuk-link"
-     href="@appConfig.findPaymentUrl(journeyId)">
-    @messages("home.findPayment")
-  </a>
-</p>
-  }
+        </td>
+
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="govuk-body">
+    <a class="govuk-link"
+       href="@appConfig.findPaymentUrl(journeyId)">
+      @messages("home.findPayment")
+    </a>
+  </p>
+}
+

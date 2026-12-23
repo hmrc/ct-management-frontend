@@ -20,19 +20,21 @@ import base.SpecBase
 import controllers.actions.*
 import models.UserAnswers
 import models.agentValidation.HasClient
+import models.manageClient.ClientList
+import models.session.JourneyAnswers
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
+import pages.manageClient.DeleteClientReferencePage
+import play.api.libs.json.Json
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.session.SessionManagementService
 import services.agentValidation.HasClientService
 import views.html.manageClient.ClientReferenceDeletedConfirmationView
+
 import scala.concurrent.{ExecutionContext, Future}
-import models.manageClient.ClientList
-import models.session.JourneyAnswers
-import play.api.libs.json.Json
 
 class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with MockitoSugar {
 
@@ -42,7 +44,8 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
   private val view        = application.injector.instanceOf[ClientReferenceDeletedConfirmationView]
 
-  private val journeyId = "tab-1"
+  private val journeyId      = "tab-1"
+  private val otherJourneyId = "tab-2"
 
   private val request = FakeRequest(
     GET,
@@ -51,30 +54,52 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
 
   private def answersWithClientReference(
     agentOwnRef: Option[String],
-    companyName: String = "Test Company Ltd"
-  ): UserAnswers =
+    companyName: String = "Test Company Ltd",
+    deletionRecorded: Boolean = true,
+    deletedClientUtr: String = "1234567890"
+  ): UserAnswers = {
+
+    val client = ClientList(
+      utr = "1234567890",
+      companyRegNo = None,
+      companyName = companyName,
+      agentOwnRef = agentOwnRef
+    )
+
+    val journey = JourneyAnswers(
+      answers = Json.obj(
+        "AgentSelectedClient" -> Json.toJson(client)
+      )
+    )
+
+    val updatedJourney =
+      if (deletionRecorded) {
+        journey
+          .set(
+            DeleteClientReferencePage,
+            client.copy(
+              utr = deletedClientUtr,
+              agentOwnRef = Some("ACY-001")
+            )
+          )
+          .get
+      } else {
+        journey
+      }
+
     UserAnswers(
       id = "test-user-id",
       journeys = Map(
-        journeyId -> JourneyAnswers(
-          answers = Json.obj(
-            "AgentSelectedClient" -> Json.toJson(
-              ClientList(
-                utr = "1234567890",
-                companyRegNo = None,
-                companyName = companyName,
-                agentOwnRef = agentOwnRef
-              )
-            )
-          )
-        )
+        journeyId -> updatedJourney
       )
     )
+  }
 
   private val withUtr =
     answersWithClientReference(Some("ACY-001"))
 
-  private val noUtr = UserAnswers("test-user-id")
+  private val noUtr =
+    UserAnswers("test-user-id")
 
   private val clientFound: Future[HasClient] =
     Future.successful(HasClient(status = true))
@@ -93,6 +118,7 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
     answers: Option[UserAnswers] = Some(withUtr),
     hasClient: Future[HasClient] = clientFound
   ) = {
+
     val sessionService = mock[SessionManagementService]
 
     when(sessionService.get(any[String]()))
@@ -122,19 +148,29 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
     "when the user is an agent" - {
 
       "must return OK and show the company name for a GET" in {
+
         val result = controllerFor(isAgent = true)
           .onPageLoad(Some(journeyId))(request)
 
         val page = contentAsString(result)
 
         status(result) mustEqual OK
+
         page must include("Client reference deleted")
-        page must include("You have deleted the client reference for Test Company Ltd")
-        page must include("It may take up to 1 day for the change to appear.")
+
+        page must include(
+          "You have deleted the client reference for Test Company Ltd"
+        )
+
+        page must include(
+          "It may take up to 1 day for the change to appear."
+        )
+
         page must include("View clients")
       }
 
       "must HTML-escape the company name" in {
+
         val result = controllerFor(
           isAgent = true,
           answers = Some(
@@ -146,27 +182,99 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual OK
+
         contentAsString(result) must include("Test &amp; Co")
       }
 
       "must return OK and show the company name when the client reference is not defined" in {
+
         val result = controllerFor(
           isAgent = true,
-          answers = Some(answersWithClientReference(None))
+          answers = Some(
+            answersWithClientReference(None)
+          )
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual OK
-        contentAsString(result) must include("Client reference deleted")
+
+        contentAsString(result) must include(
+          "Client reference deleted"
+        )
+
         contentAsString(result) must include(
           "You have deleted the client reference for Test Company Ltd"
         )
       }
 
       "must redirect to journey recovery when the journey parameter is missing" in {
+
         val result = controllerFor(isAgent = true)
           .onPageLoad(None)(request)
 
         status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
+      }
+
+      "must redirect to journey recovery when accessed directly without a successful deletion" in {
+
+        val answers = answersWithClientReference(
+          agentOwnRef = Some("ACY-001"),
+          deletionRecorded = false
+        )
+
+        val result = controllerFor(
+          isAgent = true,
+          answers = Some(answers)
+        ).onPageLoad(Some(journeyId))(request)
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
+      }
+
+      "must redirect to journey recovery when the deleted client UTR does not match the selected client UTR" in {
+
+        val answers = answersWithClientReference(
+          agentOwnRef = None,
+          deletedClientUtr = "2222444444"
+        )
+
+        val result = controllerFor(
+          isAgent = true,
+          answers = Some(answers)
+        ).onPageLoad(Some(journeyId))(request)
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual journeyRecoveryUrl
+      }
+
+      "must redirect to journey recovery when deletion is recorded in another journey" in {
+
+        val currentAnswers = answersWithClientReference(
+          agentOwnRef = Some("ACY-001"),
+          deletionRecorded = false
+        )
+
+        val deletedAnswers = answersWithClientReference(
+          agentOwnRef = None,
+          deletionRecorded = true
+        )
+
+        val answers = currentAnswers.copy(
+          journeys = currentAnswers.journeys + (
+            otherJourneyId -> deletedAnswers.journeys(journeyId)
+          )
+        )
+
+        val result = controllerFor(
+          isAgent = true,
+          answers = Some(answers)
+        ).onPageLoad(Some(journeyId))(request)
+
+        status(result) mustEqual SEE_OTHER
+
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
     }
@@ -174,40 +282,50 @@ class ClientReferenceDeleteConfirmationControllerSpec extends SpecBase with Mock
     "client authorisation guard" - {
 
       "must redirect to unauthorised when the UTR is not associated with the client" in {
+
         val result = controllerFor(
           isAgent = true,
           hasClient = clientNotFound
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual SEE_OTHER
+
         redirectLocation(result).value mustEqual unauthorisedUrl
       }
 
       "must redirect to unauthorised when there is no selected client in the journey" in {
+
         val result = controllerFor(
           isAgent = true,
           answers = Some(noUtr)
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual SEE_OTHER
+
         redirectLocation(result).value mustEqual unauthorisedUrl
       }
 
       "must redirect to journey recovery when the has-client call fails" in {
+
         val result = controllerFor(
           isAgent = true,
-          hasClient = Future.failed(new RuntimeException("upstream"))
+          hasClient = Future.failed(
+            new RuntimeException("upstream")
+          )
         ).onPageLoad(Some(journeyId))(request)
 
         status(result) mustEqual SEE_OTHER
+
         redirectLocation(result).value mustEqual journeyRecoveryUrl
       }
 
       "must redirect to unauthorised when the journey ID is missing from the request" in {
+
         val result = controllerFor(isAgent = true)
           .onPageLoad(None)(FakeRequest())
 
         status(result) mustEqual SEE_OTHER
+
         redirectLocation(result).value mustEqual unauthorisedUrl
       }
     }
