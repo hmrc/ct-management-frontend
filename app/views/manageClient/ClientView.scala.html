@@ -59,7 +59,7 @@
           @client.agentOwnRef.getOrElse("")
 
           <a class="govuk-link govuk-!-margin-left-2"
-             href="@controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(Some(journeyId)).url">
+             href="@controllers.manageClient.routes.ManageClientReferenceController.onPageLoad(Some(journeyId)).url">
             @if(client.agentOwnRef.exists(_.nonEmpty)) {
               @messages("site.edit")
             } else {
