@@ -103,6 +103,45 @@ object PageBreadcrumbs {
       )
     )
 
+  def addOrChangeClientRef(journeyId: String)(implicit messages: Messages): Breadcrumbs =
+    Breadcrumbs(
+      items = Seq(
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.home")),
+          href = Some(
+            controllers.routes.IndexController
+              .onPageLoad(None)
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.ViewClients")),
+          href = Some(
+            controllers.manageClient.routes.AllClientsController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.clientsName")),
+          href = Some(
+            controllers.manageClient.routes.ViewClientController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        ),
+        BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.manageClient")),
+          href = Some(
+            controllers.manageClient.routes.ManageClientReferenceController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        )
+      )
+    )
+
+
   def viewClient(journeyId: Option[String])(implicit
     messages: Messages
   ): Breadcrumbs =
