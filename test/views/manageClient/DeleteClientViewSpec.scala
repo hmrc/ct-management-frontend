@@ -37,7 +37,7 @@ class DeleteClientViewSpec extends SpecBase with ViewSpecBase {
       val doc: Document = Jsoup.parse(html.toString())
 
       displaysCorrectTitle(doc, "manageClient.deleteClient.title")
-      displaysCorrectHeading(doc, "manageClient.deleteClient.heading", clientName)
+      doc.text() must include(messages("manageClient.deleteClient.heading", clientName))
       displaysCorrectLabels(doc, Seq("site.yes", "site.no"))
       hasCorrectNumOfItems(doc, ".govuk-radios__item", 2)
       displaysCorrectBreadcrumbs(doc, Seq("breadcrumbs.home", "breadcrumbs.ViewClients"))

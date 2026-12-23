@@ -46,7 +46,7 @@ class AddOrChangeClientReferenceController @Inject() (
   )
   val form: Form[String] = formProvider(client.utr)
 
-  def onPageLoad(): Action[AnyContent] = ctActions.authorised { implicit request =>
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.authorised { implicit request =>
     // TODO use prepared form once session repository is in place to pass to the view
 //      val preparedForm = request.userAnswers.get(AddOrChangeClientReferencePage) match {
 //        case None => form
