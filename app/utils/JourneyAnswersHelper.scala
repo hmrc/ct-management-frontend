@@ -32,6 +32,7 @@
 
 package utils
 
+import models.manageClient.ClientList
 import models.requests.DataRequest
 import models.session.JourneyAnswers
 import models.{JourneyAnswersError, JourneyAnswersNotFoundError, JourneyIdNotFoundError, UserAnswers}
@@ -40,6 +41,16 @@ import pages.manageClient.AgentSelectedClientPage
 import play.api.mvc.AnyContent
 
 object JourneyAnswersHelper {
+
+  def getSelectedClient(
+    journeyId: Option[String],
+    userAnswers: UserAnswers
+  ): Option[(String, ClientList)] =
+    for {
+      id      <- journeyId
+      journey <- userAnswers.journeyAnswers(id)
+      client  <- journey.get(AgentSelectedClientPage)
+    } yield (id, client)
 
   def getJourneyAnswers(
     journeyId: Option[String]
