@@ -18,6 +18,7 @@ package viewmodels.checkAnswers
 
 import models.manageClient.ClientList
 import play.api.i18n.Messages
+import play.twirl.api.HtmlFormat
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.HtmlContent
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
 import viewmodels.govuk.summarylist.*
@@ -44,17 +45,17 @@ object ManageClientReferenceSummary {
           SummaryListRowViewModel(
             key = "manageClientReference.agentOwnRef",
             value = ValueViewModel(
-              HtmlContent(ref)
+              HtmlContent(HtmlFormat.escape(ref))
             ),
             actions = Seq(
               ActionItemViewModel(
                 "site.change",
                 controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(Some(journeyId)).url
-              ),
+              ).withAttribute("id" -> "change-client-reference"),
               ActionItemViewModel(
                 "site.delete",
                 controllers.manageClient.routes.DeleteClientReferenceController.onPageLoad(Some(journeyId)).url
-              )
+              ).withAttribute("id" -> "delete-client-reference")
             )
           )
         case _         =>
@@ -67,7 +68,7 @@ object ManageClientReferenceSummary {
               ActionItemViewModel(
                 "manageClientReference.add",
                 controllers.manageClient.routes.AddOrChangeClientReferenceController.onPageLoad(Some(journeyId)).url
-              )
+              ).withAttribute("id" -> "add-client-reference")
             )
           )
       }

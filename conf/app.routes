@@ -26,6 +26,7 @@ POST        /home/start-journey controllers.IndexController.startOrganisationJou
 #Manage agent clientLists
 GET         /view-clientLists                                controllers.manageClient.AllClientsController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clientList/selected/:utr                                controllers.manageClient.AllClientsController.selectClient(journeyId : Option[String] ?= None,utr: String, isDelete:Option[Boolean] ?= None)
+GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client/client-deleted   controllers.manageClient.ClientDeleteConfirmationController.onPageLoad(journeyId: Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
 POST         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onSubmit(journeyId : Option[String] ?= None)

@@ -62,6 +62,14 @@ object PageBreadcrumbs {
           )
         ),
         BreadcrumbsItem(
+          content = Text(messages("breadcrumbs.clientsName")),
+          href = Some(
+            controllers.manageClient.routes.ViewClientController
+              .onPageLoad(Some(journeyId))
+              .url
+          )
+        ),
+        BreadcrumbsItem(
           content = Text(messages("breadcrumbs.manageClient")),
           href = Some(
             controllers.manageClient.routes.ManageClientReferenceController
