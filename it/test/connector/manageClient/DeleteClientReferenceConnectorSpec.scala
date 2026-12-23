@@ -20,13 +20,14 @@ import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import connectors.manageClient.DeleteClientReferenceConnector
-import models.manageClient.DeleteClientReferenceStatus
+import models.manageClient.RemoveClientResponse
 import org.scalatest.{BeforeAndAfterAll, BeforeAndAfterEach}
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
+import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.test.Helpers.running
+import play.api.test.Helpers.*
 import uk.gov.hmrc.http.HeaderCarrier
 
 class DeleteClientReferenceConnectorSpec
@@ -37,15 +38,12 @@ class DeleteClientReferenceConnectorSpec
     with BeforeAndAfterEach {
 
   private val wireMockServer =
-    new WireMockServer(
-      wireMockConfig().dynamicPort()
-    )
+    new WireMockServer(wireMockConfig().dynamicPort())
 
   private val utr = "1111444444"
-  private val agentReference = "ABC123"
 
   private val endpoint =
-    s"/corporation-tax/change-client-reference/$utr/$agentReference"
+    s"/corporation-tax/remove-client-by-utr/$utr"
 
   private implicit val hc: HeaderCarrier = HeaderCarrier()
 
@@ -64,166 +62,106 @@ class DeleteClientReferenceConnectorSpec
     finally super.afterAll()
   }
 
-  private def application =
+  private def application: Application =
     new GuiceApplicationBuilder()
       .configure(
-        "microservice.services.corporation-tax.host" ->
-          "localhost",
-        "microservice.services.corporation-tax.port" ->
-          wireMockServer.port()
+        "microservice.services.corporation-tax.host" -> "localhost",
+        "microservice.services.corporation-tax.port" -> wireMockServer.port()
       )
       .build()
+
+  private def withConnector(
+                             test: DeleteClientReferenceConnector => Unit
+                           ): Unit = {
+    val app = application
+
+    running(app) {
+      val connector =
+        app.injector.instanceOf[DeleteClientReferenceConnector]
+
+      test(connector)
+    }
+  }
+
+  private def verifyRequest(): Unit =
+    wireMockServer.verify(
+      1,
+      deleteRequestedFor(urlEqualTo(endpoint))
+    )
 
   "DeleteClientReferenceConnector" - {
 
     "must return a successful deletion response" in {
 
       wireMockServer.stubFor(
-        post(urlEqualTo(endpoint))
+        delete(urlEqualTo(endpoint))
           .willReturn(
             aResponse()
-              .withStatus(200)
-              .withHeader(
-                "Content-Type",
-                "application/json"
-              )
-              .withBody("""{"deleteStatus":true}""")
+              .withStatus(OK)
+              .withHeader("Content-Type", "application/json")
+              .withBody("""{"changeStatus":true}""")
           )
       )
 
-      val app = application
+      withConnector { connector =>
+        connector
+          .deleteClient(utr)
+          .futureValue mustEqual Right(RemoveClientResponse(true))
 
-      running(app) {
-
-        val connector =
-          app.injector.instanceOf[
-            DeleteClientReferenceConnector
-          ]
-
-        connector.deleteClient(utr, agentReference)
-          .futureValue mustEqual
-          Right(DeleteClientReferenceStatus(true))
-
-        wireMockServer.verify(
-          1,
-          postRequestedFor(urlEqualTo(endpoint))
-        )
+        verifyRequest()
       }
     }
 
     "must return an unsuccessful deletion response" in {
 
       wireMockServer.stubFor(
-        post(urlEqualTo(endpoint))
+        delete(urlEqualTo(endpoint))
           .willReturn(
             aResponse()
-              .withStatus(200)
-              .withHeader(
-                "Content-Type",
-                "application/json"
-              )
-              .withBody("""{"deleteStatus":false}""")
+              .withStatus(OK)
+              .withHeader("Content-Type", "application/json")
+              .withBody("""{"changeStatus":false}""")
           )
       )
 
-      val app = application
+      withConnector { connector =>
+        connector
+          .deleteClient(utr)
+          .futureValue mustEqual Right(RemoveClientResponse(false))
 
-      running(app) {
-
-        val connector =
-          app.injector.instanceOf[
-            DeleteClientReferenceConnector
-          ]
-
-        connector.deleteClient(utr, agentReference)
-          .futureValue mustEqual
-          Right(DeleteClientReferenceStatus(false))
+        verifyRequest()
       }
     }
 
-    "must return an upstream error for Bad Request" in {
+    Seq(
+      BAD_REQUEST           -> "Bad Request",
+      NOT_FOUND             -> "Not Found",
+      INTERNAL_SERVER_ERROR -> "Internal Server Error"
+    ).foreach { case (status, description) =>
 
-      wireMockServer.stubFor(
-        post(urlEqualTo(endpoint))
-          .willReturn(
-            aResponse().withStatus(400)
-          )
-      )
+      s"must return an upstream error for $description" in {
 
-      val app = application
-
-      running(app) {
-
-        val connector =
-          app.injector.instanceOf[DeleteClientReferenceConnector]
-
-        val result =
-          connector.deleteClient(utr, agentReference).futureValue
-
-        result.isLeft mustBe true
-
-        result.swap.toOption.get.statusCode mustEqual 400
-
-        wireMockServer.verify(
-          1,
-          postRequestedFor(urlEqualTo(endpoint))
+        wireMockServer.stubFor(
+          delete(urlEqualTo(endpoint))
+            .willReturn(
+              aResponse().withStatus(status)
+            )
         )
-      }
-    }
 
-    "must return an upstream error for Not Found" in {
+        withConnector { connector =>
+          val result =
+            connector.deleteClient(utr).futureValue
 
-      wireMockServer.stubFor(
-        post(urlEqualTo(endpoint))
-          .willReturn(
-            aResponse().withStatus(404)
-          )
-      )
+          result match {
+            case Left(error) =>
+              error.statusCode mustEqual status
 
-      val app = application
+            case Right(response) =>
+              fail(s"Expected upstream error $status but got $response")
+          }
 
-      running(app) {
-
-        val connector =
-          app.injector.instanceOf[
-            DeleteClientReferenceConnector
-          ]
-
-        val result =
-          connector.deleteClient(utr, agentReference)
-            .futureValue
-
-        result.isLeft mustBe true
-
-        result.swap.toOption.get.statusCode mustEqual 404
-      }
-    }
-
-    "must return an upstream error for Internal Server Error" in {
-
-      wireMockServer.stubFor(
-        post(urlEqualTo(endpoint))
-          .willReturn(
-            aResponse().withStatus(500)
-          )
-      )
-
-      val app = application
-
-      running(app) {
-
-        val connector =
-          app.injector.instanceOf[
-            DeleteClientReferenceConnector
-          ]
-
-        val result =
-          connector.deleteClient(utr, agentReference)
-            .futureValue
-
-        result.isLeft mustBe true
-
-        result.swap.toOption.get.statusCode mustEqual 500
+          verifyRequest()
+        }
       }
     }
   }

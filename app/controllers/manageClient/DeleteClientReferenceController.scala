@@ -122,7 +122,7 @@ class DeleteClientReferenceController @Inject() (
     request.irAgentReference match {
       case Some(agentReference) =>
         deleteClientReferenceService
-          .deleteClient(client.utr, agentReference)
+          .deleteClient(client.utr)
           .flatMap {
             case Right(RemoveClientResponse(true)) =>
               saveDeletionResult(client, journeyId)

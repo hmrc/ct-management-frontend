@@ -40,8 +40,7 @@ class DeleteClientReferenceServiceSpec
   private val service =
     new DeleteClientReferenceService(connector)
 
-  private val utr            = "1111444444"
-  private val agentReference = "ABC123"
+  private val utr = "1111444444"
 
   private implicit val hc: HeaderCarrier = HeaderCarrier()
 
@@ -56,22 +55,22 @@ class DeleteClientReferenceServiceSpec
 
       val response = Right(RemoveClientResponse(true))
 
-      when(connector.deleteClient(utr, agentReference))
+      when(connector.deleteClient(utr))
         .thenReturn(Future.successful(response))
 
-      service.deleteClient(utr, agentReference).futureValue mustEqual response
+      service.deleteClient(utr).futureValue mustEqual response
 
-      verify(connector).deleteClient(utr, agentReference)
+      verify(connector).deleteClient(utr)
     }
 
     "must return an unsuccessful deletion response" in {
 
       val response = Right(RemoveClientResponse(false))
 
-      when(connector.deleteClient(utr, agentReference))
+      when(connector.deleteClient(utr))
         .thenReturn(Future.successful(response))
 
-      service.deleteClient(utr, agentReference).futureValue mustEqual response
+      service.deleteClient(utr).futureValue mustEqual response
     }
 
     "must return an upstream error" in {
@@ -81,20 +80,20 @@ class DeleteClientReferenceServiceSpec
         500
       )
 
-      when(connector.deleteClient(utr, agentReference))
+      when(connector.deleteClient(utr))
         .thenReturn(Future.successful(Left(error)))
 
-      service.deleteClient(utr, agentReference).futureValue mustEqual Left(error)
+      service.deleteClient(utr).futureValue mustEqual Left(error)
     }
 
     "must propagate a failed future" in {
 
       val exception = new RuntimeException("Connection failed")
 
-      when(connector.deleteClient(utr, agentReference))
+      when(connector.deleteClient(utr))
         .thenReturn(Future.failed(exception))
 
-      service.deleteClient(utr, agentReference).failed.futureValue mustEqual exception
+      service.deleteClient(utr).failed.futureValue mustEqual exception
     }
   }
 }

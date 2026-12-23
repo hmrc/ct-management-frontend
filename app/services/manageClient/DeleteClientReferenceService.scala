@@ -29,11 +29,10 @@ class DeleteClientReferenceService @Inject() (
 ) extends Logging {
 
   def deleteClient(
-    utr: String,
-    agentReference: String
+    utr: String
   )(implicit hc: HeaderCarrier): Future[Either[UpstreamErrorResponse, RemoveClientResponse]] = {
     logger.info("Invoking delete operation for the given client ")
-    connector.deleteClient(utr, agentReference)
+    connector.deleteClient(utr)
   }
 
 }

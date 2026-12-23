@@ -32,7 +32,7 @@ class DeleteClientReferenceConnector @Inject() (http: HttpClientV2, config: Serv
   ec: ExecutionContext
 ) extends Logging {
 
-  def deleteClient(utr: String, agentReference: String)(implicit
+  def deleteClient(utr: String)(implicit
     hc: HeaderCarrier
   ): Future[Either[UpstreamErrorResponse, RemoveClientResponse]] = {
     val baseUrl  = config.baseUrl("corporation-tax")
