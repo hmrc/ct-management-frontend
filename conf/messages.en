@@ -118,3 +118,10 @@ manageClient.deleteClientReference.error.required = Please select an option
 manageClient.deleteClient.title = Delete client
 manageClient.deleteClient.heading = Delete client({0})?
 manageClient.deleteClient.error.required = Please select an option
+
+manageClientReference.heading = Manage your client reference
+manageClientReference.title = Manage your client reference
+manageClientReference.name = Client name
+manageClientReference.utr = Corporation Tax reference
+manageClientReference.agentOwnRef = Client reference
+manageClientReference.add = Add client reference
