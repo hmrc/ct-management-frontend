@@ -37,12 +37,12 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
   private val updatedRef = "newRef"
 
   // must match the hardcoded client in the controller until the session lookup replaces it
-  private val client: ClientList = ClientList(
+  /* private val client: ClientList = ClientList(
     utr = "123456789",
     companyRegNo = Some("reg no"),
     companyName = "Company Name LTD",
     agentOwnRef = Some("agent own ref for client")
-  )
+  )*/
 
   private val journeyId = "tab-1"
 
@@ -110,11 +110,11 @@ class ConfirmClientReferenceControllerSpec extends SpecBase with MockitoSugar {
         running(application) {
           val request = FakeRequest(POST, onSubmitUrl)
           val result  = route(application, request).value
-
+//todo fix the below test to carry journy id when merged
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
             controllers.manageClient.routes.ClientReferenceUpdatedController
-              .onPageLoad(client.companyName)
+              .onPageLoad(None)
               .url
         }
       }

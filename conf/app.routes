@@ -31,8 +31,7 @@ GET         /view-clients/delete-client/client-deleted   controllers.manageClien
 GET         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onPageLoad(journeyId : Option[String] ?= None)
 POST         /view-clients/client-name/manage-your-client-reference/delete-client-reference   controllers.manageClient.DeleteClientReferenceController.onSubmit(journeyId : Option[String] ?= None)
 GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-deleted   controllers.manageClient.ClientReferenceDeleteConfirmationController.onPageLoad(journeyId : Option[String] ?= None)
-
-GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated/:clientId   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(clientId: String)
+GET         /view-clients/client-name/manage-your-client-reference/confirm-client-reference/client-reference-updated   controllers.manageClient.ClientReferenceUpdatedController.onPageLoad(journeyId : Option[String] ?= None)
 GET         /view-clients/delete-client                                                                                    controllers.manageClient.DeleteClientController.onPageLoad(journeyId : Option[String] ?= None)
 POST        /view-clients/delete-client                                                                                       controllers.manageClient.DeleteClientController.onSubmit(journeyId : Option[String] ?= None)
 
