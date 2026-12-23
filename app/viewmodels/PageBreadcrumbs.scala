@@ -141,7 +141,6 @@ object PageBreadcrumbs {
       )
     )
 
-
   def viewClient(journeyId: Option[String])(implicit
     messages: Messages
   ): Breadcrumbs =
