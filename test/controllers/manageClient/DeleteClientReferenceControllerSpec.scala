@@ -29,6 +29,7 @@ import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.Helpers.{BAD_REQUEST, INTERNAL_SERVER_ERROR, NOT_FOUND, OK, running}
 import uk.gov.hmrc.http.HeaderCarrier
+import org.scalatest.time.{Millis, Seconds, Span}
 
 class DeleteClientReferenceConnectorSpec
     extends AnyFreeSpec
@@ -37,11 +38,16 @@ class DeleteClientReferenceConnectorSpec
     with BeforeAndAfterAll
     with BeforeAndAfterEach {
 
+  override implicit val patienceConfig: PatienceConfig =
+    PatienceConfig(
+      timeout = Span(10, Seconds),
+      interval = Span(100, Millis)
+    )
+
   private val wireMockServer =
     new WireMockServer(wireMockConfig().dynamicPort())
 
-  private val utr = "1111444444"
-
+  private val utr      = "1111444444"
   private val endpoint =
     s"/corporation-tax/remove-client-by-utr/$utr"
 
