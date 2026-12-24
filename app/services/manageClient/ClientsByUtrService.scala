@@ -30,7 +30,7 @@ class ClientsByUtrService @Inject() (
 
   def getClientByUtr(utr: String)(implicit hc: HeaderCarrier): Future[AllClients] = {
     logger.info(
-      s"Calling connector to retrieve AllClients: utr: $utr"
+      "Calling connector to retrieve AllClients with UTR"
     )
     connector.getClientByUtr(utr)
   }
