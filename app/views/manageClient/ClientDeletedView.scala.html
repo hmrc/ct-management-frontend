@@ -48,7 +48,7 @@
 
   @link(
     messages("clientDeleted.backToClients"),
-    controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)).url,
+    controllers.manageClient.routes.ClientListController.onPageLoad(Some(1),Some(journeyId)).url,
     true,
     false,
     "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"

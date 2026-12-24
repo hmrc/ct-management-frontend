@@ -47,8 +47,8 @@ class ClientReferenceDeletedConfirmationViewSpec extends SpecBase {
   private val clientId = "ACY-001"
 
   private val clientListUrl =
-    controllers.manageClient.routes.AllClientsController
-      .onPageLoad(Some(journeyId))
+    controllers.manageClient.routes.ClientListController
+      .onPageLoad(Some(1), Some(journeyId), None, None)
       .url
 
   def render(id: String): Document =

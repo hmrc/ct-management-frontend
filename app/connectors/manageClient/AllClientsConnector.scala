@@ -23,14 +23,24 @@ import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps, UpstreamErrorResponse}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
+import utils.PaginationHelper
 
 import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class AllClientsConnector @Inject() (http: HttpClientV2, appConfig: ServicesConfig)(implicit
+class AllClientsConnector @Inject() (
+  http: HttpClientV2,
+  appConfig: ServicesConfig,
+  paginationHelper: PaginationHelper
+)(implicit
   ec: ExecutionContext
 ) extends Logging {
+
+  def getAllClients(start: Int)(implicit
+    hc: HeaderCarrier
+  ): Future[AllClients] =
+    getAllClients(start, paginationHelper.pageSize, 0, "ASC")
 
   def getAllClients(start: Int, count: Int, sort: Int, order: String)(implicit
     hc: HeaderCarrier
@@ -38,7 +48,7 @@ class AllClientsConnector @Inject() (http: HttpClientV2, appConfig: ServicesConf
 
     val base = appConfig.baseUrl("corporation-tax")
 
-    val url: URL = url"$base/corporation-tax/all-clients/?start=$start&count=$count&sort=$sort&order=$order"
+    val url: URL = url"$base/corporation-tax/all-clients?start=$start&count=$count&sort=$sort&order=$order"
 
     http
       .get(url)

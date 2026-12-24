@@ -44,7 +44,7 @@
 
   @link(
     messages("clientRefUpdated.backToClients"),
-    controllers.manageClient.routes.AllClientsController.onPageLoad(journeyId).url,
+    controllers.manageClient.routes.ClientListController.onPageLoad(Some(1),journeyId).url,
     isLink = true,
     isNewTab = false,
     extraClasses = "govuk-body govuk-!-display-block govuk-!-margin-bottom-8"

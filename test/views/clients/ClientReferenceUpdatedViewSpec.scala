@@ -45,8 +45,8 @@ class ClientReferenceUpdatedViewSpec extends SpecBase {
   private val companyName = "Test Company Ltd"
 
   private val clientListUrl =
-    controllers.manageClient.routes.AllClientsController
-      .onPageLoad(journeyId)
+    controllers.manageClient.routes.ClientListController
+      .onPageLoad(Some(1), journeyId, None, None)
       .url
 
   private def render(name: String = companyName): Document =

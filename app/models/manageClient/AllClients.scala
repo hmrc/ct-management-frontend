@@ -16,7 +16,8 @@
 
 package models.manageClient
 
-import play.api.libs.json.{Json, OFormat}
+import models.Enumerable
+import play.api.libs.json.{Format, Json, OFormat, Reads, Writes}
 
 case class AllClients(
   clientCount: Int,
@@ -37,4 +38,25 @@ case class ClientList(
 
 object ClientList {
   implicit val format: OFormat[ClientList] = Json.format[ClientList]
+}
+
+object ClientListFormDetails extends Enumeration {
+
+  type ClientListFormDetails = Value
+
+  val clientName      = Value("clientName")
+  val utr             = Value("utr")
+  val companyRegNo    = Value("companyRegNo")
+  val clientReference = Value("clientReference")
+
+  implicit val format: Format[ClientListFormDetails] =
+    Format(
+      Reads.enumNameReads(ClientListFormDetails),
+      Writes.enumNameWrites[ClientListFormDetails.type]
+    )
+
+  implicit val enumerable: Enumerable[ClientListFormDetails] =
+    Enumerable(
+      values.toSeq.map(v => v.toString -> v): _*
+    )
 }

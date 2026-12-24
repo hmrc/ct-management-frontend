@@ -116,8 +116,6 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
     val service        = mock[AllClientsService]
     when(sessionService.ensureSession(any[String](), any[SessionActor]()))
       .thenReturn(Future.successful(existing.getOrElse(UserAnswers(userId))))
-    when(sessionService.addClients(userId, clients.clientList)).thenReturn(Future.successful(true))
-    when(sessionService.addClients(userId, emptyClients.clientList)).thenReturn(Future.successful(true))
     (sessionService, service)
   }
 
@@ -186,9 +184,10 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
 
       "when no session exists" - {
 
-        "must save all clients in the session and show the agent home with clients" in {
+        "must show the agent home with clients" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -196,12 +195,13 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
 
           verify(sessionService).ensureSession(userId, AgentActor(Some("ABC123")))
-          verify(sessionService).addClients(userId, clients.clientList)
+          verify(service).getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]())
         }
 
         "must show the agent home without clients when the client list is empty" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(emptyClients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
@@ -209,93 +209,82 @@ class IndexControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
         }
 
-        "must still load the page, without clients, when the clients cannot be retrieved" in {
+        "must propagate the failure when the clients cannot be retrieved" in {
           val (sessionService, service) = mocks()
-          when(service.getAllClients(any[HeaderCarrier]()))
-            .thenReturn(Future.failed(new RuntimeException("boom")))
+          val error                     = new RuntimeException("boom")
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.failed(error))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          // A failed refresh must not write a client list.
-          verify(sessionService, never()).addClients(userId, clients.clientList)
+          await(result.failed) mustEqual error
         }
       }
 
       "when a session already exists" - {
 
-        "must call the client service, replace the stored clients, and show the agent home with clients" in {
+        "must call the client service and show the agent home with clients" in {
           val oldClients                = AllClients(1, List(ClientList("1111111111", None, "Old Ltd", None)), List("O"))
           val existing                  = UserAnswers(userId, clientLists = oldClients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          verify(service).getAllClients(any[HeaderCarrier]())
-          verify(sessionService).addClients(userId, clients.clientList)
+          verify(service).getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]())
+          verify(sessionService, never()).addClients(any[String](), any[Seq[ClientList]]())
         }
 
-        "must store the clients when the session exists but has none stored" in {
+        "must show the agent home with clients when the session exists but has none stored" in {
           val (sessionService, service) = mocks(Some(UserAnswers(userId)))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
           contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          verify(sessionService).addClients(userId, clients.clientList)
         }
 
-        "must replace stored clients with an empty list and show the agent home without clients" in {
+        "must show the agent home without clients when the backend returns an empty list" in {
           val existing                  = UserAnswers(userId, clientLists = clients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(emptyClients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(emptyClients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
           contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          verify(sessionService).addClients(userId, emptyClients.clientList)
+          verify(sessionService, never()).addClients(any[String](), any[Seq[ClientList]]())
         }
 
-        "must refresh clients without replacing the session document" in {
+        "must retrieve clients without replacing the session document" in {
           val existing                  =
             UserAnswers(userId, journeys = Map("tab-1" -> JourneyAnswers(Json.obj("answer" -> "value"), Instant.now)))
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]())).thenReturn(Future.successful(clients))
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.successful(clients))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
           status(result) mustEqual OK
-          verify(sessionService).addClients(userId, clients.clientList)
-
+          verify(sessionService).ensureSession(userId, AgentActor(Some("ABC123")))
+          verifyNoMoreInteractions(sessionService)
         }
 
-        "must keep the previously stored clients and still load the page when the refresh fails" in {
+        "must propagate the failure when the clients cannot be retrieved even when clients are stored" in {
           val existing                  = UserAnswers(userId, clientLists = clients.clientList)
           val (sessionService, service) = mocks(Some(existing))
-          when(service.getAllClients(any[HeaderCarrier]()))
-            .thenReturn(Future.failed(new RuntimeException("boom")))
+          val error                     = new RuntimeException("boom")
+          when(service.getAllClients(org.mockito.ArgumentMatchers.eq(0))(any[HeaderCarrier]()))
+            .thenReturn(Future.failed(error))
 
           val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
 
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual agentView(true)(request, msgs).toString
-          verify(sessionService, never()).addClients(userId, clients.clientList)
-        }
-
-        "must show no clients when the refresh fails and none were stored" in {
-          val (sessionService, service) = mocks(Some(UserAnswers(userId)))
-          when(service.getAllClients(any[HeaderCarrier]()))
-            .thenReturn(Future.failed(new RuntimeException("boom")))
-
-          val result = controllerFor(Some(Succeeded), sessionService, service).onPageLoad(None)(request)
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual agentView(false)(request, msgs).toString
-          verify(sessionService, never()).addClients(userId, clients.clientList)
+          await(result.failed) mustEqual error
+          verify(sessionService, never()).addClients(any[String](), any[Seq[ClientList]]())
         }
       }
     }

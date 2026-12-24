@@ -349,8 +349,8 @@ class DeleteClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
 
-          redirectLocation(result).value mustEqual controllers.manageClient.routes.AllClientsController
-            .onPageLoad(Some(journeyId))
+          redirectLocation(result).value mustEqual controllers.manageClient.routes.ClientListController
+            .onPageLoad(Some(1), Some(journeyId), None, None)
             .url
 
           verifyNoInteractions(mockService)

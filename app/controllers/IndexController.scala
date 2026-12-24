@@ -17,7 +17,6 @@
 package controllers
 
 import controllers.actions.HomeIdentifierAction
-import models.UserAnswers
 import models.agentValidation.ClientListDownloadStatusTransformed.{
   Failed, InProgress, InitiateDownload, RequestKey, Succeeded
 }
@@ -34,7 +33,6 @@ import views.html.{AgentDownloadFailedView, AgentDownloadProgressView, AgentHome
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.control.NonFatal
 import models.session.{AgentActor, OrganisationActor, SessionActor}
 
 class IndexController @Inject() (
@@ -66,8 +64,9 @@ class IndexController @Inject() (
       }
     }
   }
-//todo this is not needed when the journey should be already started when logging in as a organisation. Will need to be removed when the Home page is developed
-  def startOrganisationJourney(): Action[AnyContent]            =
+
+  // todo this is not needed when the journey should be already started when logging in as a organisation. Will need to be removed when the Home page is developed
+  def startOrganisationJourney(): Action[AnyContent] =
     identify.async { implicit request =>
       if (request.irAgentReference.nonEmpty) {
         Future.successful(
@@ -126,24 +125,15 @@ class IndexController @Inject() (
     hc: HeaderCarrier
   ): Future[Result] =
     for {
-      session    <- sessionManagementService.ensureSession(request.userId, agentActor)
-      hasClients <- refreshAllClients(session) // new request every time
+      _          <- sessionManagementService.ensureSession(request.userId, agentActor)
+      hasClients <- hasAgentClients()
     } yield Ok(agentView(hasClients))
 
-  /** Refreshes the clientList list in the session without touching journeys (other tabs may be using them). Returns
-    * whether the agent has any clientLists.
-    */
-  private def refreshAllClients(session: UserAnswers)(implicit
+  private def hasAgentClients()(implicit
     hc: HeaderCarrier
   ): Future[Boolean] =
-    allClientsService.getAllClients
-      .flatMap { allClients =>
-        sessionManagementService
-          .addClients(session.id, allClients.clientList)
-          .map(_ => allClients.clientList.nonEmpty)
-      }
-      .recover { case NonFatal(e) =>
-        logger.error("Could not retrieve all clients", e)
-        session.clientLists.nonEmpty
-      }
+    allClientsService
+      .getAllClients(0)
+      .map(_.clientCount > 0)
+
 }

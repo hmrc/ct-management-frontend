@@ -39,17 +39,15 @@ class AllClientsConnectorISpec
   private val connector: AllClientsConnector = app.injector.instanceOf[AllClientsConnector]
 
   private val start: Int = 0
-  private val count: Int = 30
-  private val sort: Int = 0
-  private val order: String = "ASC"
 
   "getAllClients" should {
 
-    def url(start: Int, count: Int, sort: Int, order: String): String = s"/corporation-tax/all-clients/?start=$start&count=$count&sort=$sort&order=$order"
+    def url(start: Int, count: Int = 10, sort: Int = 0, order: String = "ASC"): String =
+      s"/corporation-tax/all-clients?start=$start&count=$count&sort=$sort&order=$order"
 
     "return successful response with single record in client list" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, order)))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -86,12 +84,12 @@ class AllClientsConnectorISpec
         clientNameStartChars = List("A")
       )
 
-      val result = connector.getAllClients(start, count, sort, order).futureValue
+      val result = connector.getAllClients(start).futureValue
       result mustBe expectedClientResponse
     }
     "return successful response with empty record in client list" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, order)))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -114,12 +112,12 @@ class AllClientsConnectorISpec
         clientNameStartChars = List("")
       )
 
-      val result = connector.getAllClients(start, count, sort, order).futureValue
+      val result = connector.getAllClients(start).futureValue
       result mustBe expectedEmptyClientResponse
     }
     "return successful response with multiple records in client list" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, order)))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -180,12 +178,54 @@ class AllClientsConnectorISpec
         clientNameStartChars = List("A", "V", "S")
       )
 
-      val result = connector.getAllClients(start, count, sort, order).futureValue
+      val result = connector.getAllClients(start).futureValue
+      result mustBe expectedClientResponse
+    }
+    "return successful response when retrieving all clients for download" in {
+      stubFor(
+        get(urlEqualTo(url(start, -1, 0, "ASC")))
+          .willReturn(
+            aResponse()
+              .withStatus(OK)
+              .withBody(
+                s"""{
+                   |  "clientCount": 1,
+                   |  "clientList": [
+                   |    {
+                   |      "utr": "12345",
+                   |      "companyRegNo": "01234A",
+                   |      "companyName": "ABC Limited",
+                   |      "agentOwnRef": "ABC10"
+                   |    }
+                   |  ],
+                   |  "clientNameStartChars": [
+                   |    "A"
+                   |  ]
+                   |}""".stripMargin
+
+              )
+          )
+      )
+
+      val expectedClientResponse = AllClients(
+        clientCount = 1,
+        clientList = List(
+          ClientList(
+            utr = "12345",
+            companyRegNo = Some("01234A"),
+            companyName = "ABC Limited",
+            agentOwnRef = Some("ABC10")
+          )
+        ),
+        clientNameStartChars = List("A")
+      )
+
+      val result = connector.getAllClients(start, -1, 0, "ASC").futureValue
       result mustBe expectedClientResponse
     }
     "return INTERNAL_ERROR when service failed" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, "DESC")))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(INTERNAL_SERVER_ERROR)
@@ -198,13 +238,13 @@ class AllClientsConnectorISpec
       )
 
       val ex = intercept[Exception] {
-        connector.getAllClients(start, count, sort, "DESC").futureValue
+        connector.getAllClients(start).futureValue
       }
       ex.getMessage.toLowerCase must include("error")
     }
     "return BAD_REQUEST when service failed" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, "DESC")))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(BAD_REQUEST)
@@ -217,13 +257,13 @@ class AllClientsConnectorISpec
       )
 
       val ex = intercept[Exception] {
-        connector.getAllClients(start, count, sort, "DESC").futureValue
+        connector.getAllClients(start).futureValue
       }
       ex.getMessage must include("Invalid Request")
     }
     "return NOT_FOUND when service failed" in {
       stubFor(
-        get(urlEqualTo(url(start, count, sort, "DESC")))
+        get(urlEqualTo(url(start)))
           .willReturn(
             aResponse()
               .withStatus(NOT_FOUND)
@@ -236,7 +276,7 @@ class AllClientsConnectorISpec
       )
 
       val ex = intercept[Exception] {
-        connector.getAllClients(start, count, sort, "DESC").futureValue
+        connector.getAllClients(start).futureValue
       }
       ex.getMessage must include("Not found")
     }
