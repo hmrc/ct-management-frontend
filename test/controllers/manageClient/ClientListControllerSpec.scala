@@ -21,7 +21,7 @@ import config.FrontendAppConfig
 import controllers.actions.*
 import forms.{ClientListFilterFormProvider, ClientListFormProvider}
 import models.UserAnswers
-import models.manageClient.ClientList
+import models.manageClient.{AllClients, ClientList}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
@@ -63,9 +63,6 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
   private val withClients =
     UserAnswers(userId, clientLists = Seq(client))
 
-  private val noClients =
-    UserAnswers(userId)
-
   private val recoveryUrl =
     controllers.routes.JourneyRecoveryController.onPageLoad().url
 
@@ -85,6 +82,10 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
     when(appConfig.paginationPageSize).thenReturn(10)
 
     val paginationHelper = new PaginationHelper(appConfig)
+
+    def stubUtrLookup(clients: List[ClientList]): Unit =
+      when(clientsByUtrService.getClientByUtr(any[String]())(any[HeaderCarrier]()))
+        .thenReturn(Future.successful(AllClients(clients.size, clients, Nil)))
 
     def controller(
       isAgent: Boolean = true,
@@ -323,55 +324,63 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
 
       "must create a journey with the selected client" in {
         val fixture = new Fixture
+        val answers = Json.obj("AgentSelectedClient" -> Json.toJson(client))
 
-        val answers =
-          Json.obj("AgentSelectedClient" -> Json.toJson(client))
-
+        fixture.stubUtrLookup(List(client))
         when(fixture.sessionService.addJourney(userId, answers))
           .thenReturn(Future.successful(Some(journeyId)))
 
         val result = fixture
           .controller()
-          .selectClient(None, client.utr)(
-            get(s"/view-clients/selected/${client.utr}")
-          )
+          .selectClient(None, client.utr, Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
-
         redirectLocation(result).value mustEqual
           routes.ViewClientController.onPageLoad(Some(journeyId)).url
 
         verify(fixture.sessionService).addJourney(userId, answers)
       }
 
-      "must recover when journey creation returns None" in {
+      "must redirect to delete client when isDelete is true" in {
         val fixture = new Fixture
+        val answers = Json.obj("AgentSelectedClient" -> Json.toJson(client))
 
-        when(
-          fixture.sessionService.addJourney(
-            userId,
-            Json.obj("AgentSelectedClient" -> Json.toJson(client))
-          )
-        ).thenReturn(Future.successful(None))
+        fixture.stubUtrLookup(List(client))
+        when(fixture.sessionService.addJourney(userId, answers))
+          .thenReturn(Future.successful(Some(journeyId)))
 
         val result = fixture
           .controller()
-          .selectClient(None, client.utr)(
-            get(s"/view-clients/selected/${client.utr}")
-          )
+          .selectClient(None, client.utr, Some(true))(get("/view-clients/selected"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          routes.DeleteClientController.onPageLoad(Some(journeyId)).url
+      }
+
+      "must recover when journey creation returns None" in {
+        val fixture = new Fixture
+
+        fixture.stubUtrLookup(List(client))
+        when(fixture.sessionService.addJourney(userId, Json.obj("AgentSelectedClient" -> Json.toJson(client))))
+          .thenReturn(Future.successful(None))
+
+        val result = fixture
+          .controller()
+          .selectClient(None, client.utr, Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
       }
 
-      "must redirect to unauthorised when the UTR is not in the client list" in {
+      "must redirect to unauthorised when the backend returns no matching client" in {
         val fixture = new Fixture
+
+        fixture.stubUtrLookup(Nil)
 
         val result = fixture
           .controller()
-          .selectClient(None, "0000000000")(
-            get("/view-clients/selected/0000000000")
-          )
+          .selectClient(None, "0000000000", Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
@@ -380,20 +389,18 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
           .addJourney(any[String](), any[JsObject]())
       }
 
-      "must redirect to unauthorised when the session has no clients" in {
+      "must redirect to journey recovery when the client lookup fails" in {
         val fixture = new Fixture
 
+        when(fixture.clientsByUtrService.getClientByUtr(any[String]())(any[HeaderCarrier]()))
+          .thenReturn(Future.failed(new RuntimeException("Backend failure")))
+
         val result = fixture
-          .controller(answers = Some(noClients))
-          .selectClient(None, client.utr)(
-            get(s"/view-clients/selected/${client.utr}")
-          )
+          .controller()
+          .selectClient(None, client.utr, Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual unauthorisedUrl
-
-        verify(fixture.sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
+        redirectLocation(result).value mustEqual recoveryUrl
       }
 
       "must redirect an organisation to unauthorised" in {
@@ -401,15 +408,12 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
 
         val result = fixture
           .controller(isAgent = false)
-          .selectClient(None, client.utr)(
-            get(s"/view-clients/selected/${client.utr}")
-          )
+          .selectClient(None, client.utr, Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
 
-        verify(fixture.sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
+        verifyNoInteractions(fixture.clientsByUtrService)
       }
 
       "must redirect to journey recovery when there is no session" in {
@@ -417,15 +421,12 @@ class ClientListControllerSpec extends SpecBase with MockitoSugar {
 
         val result = fixture
           .controller(answers = None)
-          .selectClient(None, client.utr)(
-            get(s"/view-clients/selected/${client.utr}")
-          )
+          .selectClient(None, client.utr, Some(false))(get("/view-clients/selected"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
 
-        verify(fixture.sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
+        verifyNoInteractions(fixture.clientsByUtrService)
       }
     }
   }

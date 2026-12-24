@@ -49,7 +49,8 @@ object AllClientsViewModel {
     allClients: AllClients,
     pageUrl: Int => String,
     requestedPage: Option[Int],
-    journeyId: Option[String]
+    journeyId: Option[String],
+    pageSize: Int
   )(implicit messages: Messages): AllClientsViewModel = {
 
     val allClientRows = allClients.clientList.map { clientList =>
@@ -69,7 +70,7 @@ object AllClientsViewModel {
 
     }
 
-    val page = Paginated.alreadyPaginated(allClientRows, requestedPage, allClients.clientCount)
+    val page = Paginated.alreadyPaginated(allClientRows, requestedPage, allClients.clientCount, pageSize)
 
     AllClientsViewModel(
       rows = page.items,

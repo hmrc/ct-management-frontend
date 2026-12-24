@@ -30,13 +30,10 @@ case class Paginated[A](
 }
 
 object Paginated {
-  val defaultPageSize = 10 // TODO get from config
 
-  def paginate[A](items: Seq[A], requestedPage: Option[Int], pageSize: Int = defaultPageSize): Paginated[A] = {
+  def paginate[A](items: Seq[A], requestedPage: Option[Int], pageSize: Int): Paginated[A] = {
     val totalPages = math.max(1, (items.size + pageSize - 1) / pageSize)
     val page       = requestedPage.getOrElse(1).max(1).min(totalPages)
-    println("TESTER1: " + requestedPage)
-    println("TESTER2: " + page)
     Paginated(items.slice((page - 1) * pageSize, page * pageSize), page, pageSize, items.size)
   }
 
@@ -44,7 +41,7 @@ object Paginated {
     items: Seq[A],
     requestedPage: Option[Int],
     totalNumberRecords: Int,
-    pageSize: Int = defaultPageSize
+    pageSize: Int
   ): Paginated[A] = {
     val totalPages = math.max(1, (totalNumberRecords + pageSize - 1) / pageSize)
     val page       = requestedPage.getOrElse(1).max(1).min(totalPages)

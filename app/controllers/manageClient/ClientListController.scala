@@ -97,7 +97,8 @@ class ClientListController @Inject() (
                   )
                   .url,
               currentPage,
-              journeyId
+              journeyId,
+              paginationHelper.pageSize
             )
 
             val preparedForm         = searchValue.fold(form)(form.fill)
@@ -205,7 +206,8 @@ class ClientListController @Inject() (
                 pageUrl =
                   pageNumber => routes.ClientListController.onPageLoad(Some(pageNumber), journeyId, None, None).url,
                 currentPage,
-                journeyId
+                journeyId,
+                paginationHelper.pageSize
               )
 
               BadRequest(view(vm, boundForm, boundFilterByForm, journeyId))
