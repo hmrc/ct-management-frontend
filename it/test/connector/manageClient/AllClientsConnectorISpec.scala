@@ -42,7 +42,8 @@ class AllClientsConnectorISpec
 
   "getAllClients" should {
 
-    def url(start: Int): String = s"/corporation-tax/all-clients?start=$start"
+    def url(start: Int, count: Int = 10, sort: Int = 0, order: String = "ASC"): String =
+      s"/corporation-tax/all-clients?start=$start&count=$count&sort=$sort&order=$order"
 
     "return successful response with single record in client list" in {
       stubFor(
@@ -178,6 +179,48 @@ class AllClientsConnectorISpec
       )
 
       val result = connector.getAllClients(start).futureValue
+      result mustBe expectedClientResponse
+    }
+    "return successful response when retrieving all clients for download" in {
+      stubFor(
+        get(urlEqualTo(url(start, -1, 0, "ASC")))
+          .willReturn(
+            aResponse()
+              .withStatus(OK)
+              .withBody(
+                s"""{
+                   |  "clientCount": 1,
+                   |  "clientList": [
+                   |    {
+                   |      "utr": "12345",
+                   |      "companyRegNo": "01234A",
+                   |      "companyName": "ABC Limited",
+                   |      "agentOwnRef": "ABC10"
+                   |    }
+                   |  ],
+                   |  "clientNameStartChars": [
+                   |    "A"
+                   |  ]
+                   |}""".stripMargin
+
+              )
+          )
+      )
+
+      val expectedClientResponse = AllClients(
+        clientCount = 1,
+        clientList = List(
+          ClientList(
+            utr = "12345",
+            companyRegNo = Some("01234A"),
+            companyName = "ABC Limited",
+            agentOwnRef = Some("ABC10")
+          )
+        ),
+        clientNameStartChars = List("A")
+      )
+
+      val result = connector.getAllClients(start, -1, 0, "ASC").futureValue
       result mustBe expectedClientResponse
     }
     "return INTERNAL_ERROR when service failed" in {

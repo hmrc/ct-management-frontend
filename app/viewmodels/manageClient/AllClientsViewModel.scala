@@ -60,15 +60,16 @@ object AllClientsViewModel {
         clientReference = clientList.agentOwnRef.getOrElse(emptyString),
         action = messages("clientList.action.delete"),
         isLink = true,
-        hrefClientName =
-          Some(controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr)),
-        hrefDelete = Some(
-          controllers.manageClient.routes.ClientListController.onPageLoad(None)
-        ) // TODO Change href when Delete Client screen is implemented
+        hrefClientName = Some(
+          controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr, Some(false))
+        ),
+        hrefDelete =
+          Some(controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr, Some(true)))
       )
+
     }
 
-    val page = Paginated.paginate(allClientRows, requestedPage)
+    val page = Paginated.alreadyPaginated(allClientRows, requestedPage, allClients.clientCount)
 
     AllClientsViewModel(
       rows = page.items,
