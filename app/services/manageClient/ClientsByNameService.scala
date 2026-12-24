@@ -24,15 +24,15 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class ClientsByNameService @Inject()(
+class ClientsByNameService @Inject() (
   clientsByNameConnector: ClientsByNameConnector
 ) extends Logging {
 
-  def getClientsByName(name: String)(implicit hc: HeaderCarrier): Future[AllClients] = {
+  def getClientsByName(name: String, start: Int)(implicit hc: HeaderCarrier): Future[AllClients] = {
     logger.info(
       s"Calling connector for name: $name"
     )
 
-    clientsByNameConnector.getClientsByName(name)
+    clientsByNameConnector.getClientsByName(name, start)
   }
 }

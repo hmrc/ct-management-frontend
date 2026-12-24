@@ -28,8 +28,8 @@ import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class AllClientsConnector @Inject()(http: HttpClientV2, appConfig: ServicesConfig)(implicit
-                                                                                   ec: ExecutionContext
+class AllClientsConnector @Inject() (http: HttpClientV2, appConfig: ServicesConfig)(implicit
+  ec: ExecutionContext
 ) extends Logging {
 
   def getAllClients(start: Int)(implicit

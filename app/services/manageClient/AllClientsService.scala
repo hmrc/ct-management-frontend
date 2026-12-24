@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-// TODO: Temporary impl to test if the client list can be loaded
 package services.manageClient
 
 import connectors.manageClient.AllClientsConnector
@@ -25,17 +24,17 @@ import uk.gov.hmrc.http.HeaderCarrier
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class AllClientsService @Inject()(
-                                   allClientsConnector: AllClientsConnector
-                                 ) extends Logging {
+class AllClientsService @Inject() (
+  allClientsConnector: AllClientsConnector
+) extends Logging {
 
   def getAllClients(start: Int)(implicit
-                                                                                                               hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[AllClients] = {
     logger.info(
       s"Calling connector for getting All Clients with start: $start"
     )
-    
+
     allClientsConnector.getAllClients(start)
   }
 }

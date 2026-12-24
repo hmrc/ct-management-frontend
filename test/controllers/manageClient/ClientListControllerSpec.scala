@@ -17,39 +17,48 @@
 package controllers.manageClient
 
 import base.SpecBase
+import config.FrontendAppConfig
 import controllers.actions.*
+import forms.{ClientListFilterFormProvider, ClientListFormProvider}
 import models.UserAnswers
 import models.manageClient.ClientList
-import models.session.JourneyAnswers
-import play.api.libs.json.{JsObject, Json}
-import java.time.Instant
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
+import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.MessagesControllerComponents
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.session.SessionManagementService
 import services.agentValidation.HasClientService
-import views.html.manageClient.AllClientsView
+import services.manageClient.{
+  AllClientsService, ClientsByAgentOwnRefService, ClientsByCrnService, ClientsByNameService, ClientsByUtrService
+}
+import services.session.SessionManagementService
+import uk.gov.hmrc.http.HeaderCarrier
+import utils.PaginationHelper
+import views.html.manageClient.ClientListView
 
 import scala.concurrent.{ExecutionContext, Future}
 
-class AllClientsControllerSpec extends SpecBase with MockitoSugar {
+class ClientListControllerSpec extends SpecBase with MockitoSugar {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
   private val application = applicationBuilder().build()
   private val cc          = application.injector.instanceOf[MessagesControllerComponents]
-  private val view        = application.injector.instanceOf[AllClientsView]
+  private val view        = application.injector.instanceOf[ClientListView]
 
-  private val userId = "test-user-id"
+  private val formProvider =
+    application.injector.instanceOf[ClientListFormProvider]
+
+  private val filterByFormProvider =
+    application.injector.instanceOf[ClientListFilterFormProvider]
+
+  private val userId    = "test-user-id"
+  private val journeyId = "tab-1"
 
   private val client =
     ClientList("1234567890", Some("12345678"), "Acme Ltd", Some("REF-1"))
-
-  private val anotherClient =
-    ClientList("9876543210", Some("87654321"), "Another Ltd", Some("REF-2"))
 
   private val withClients =
     UserAnswers(userId, clientLists = Seq(client))
@@ -57,358 +66,365 @@ class AllClientsControllerSpec extends SpecBase with MockitoSugar {
   private val noClients =
     UserAnswers(userId)
 
-  private val journeyAnswers =
-    JourneyAnswers(
-      Json.obj("AgentSelectedClient" -> Json.toJson(client)),
-      Instant.now
-    )
-
-  private val withExistingJourney =
-    withClients.copy(
-      journeys = Map("tab-1" -> journeyAnswers)
-    )
-
-  private val withMultipleClients =
-    withExistingJourney.copy(
-      clientLists = Seq(client, anotherClient)
-    )
-
   private val recoveryUrl =
     controllers.routes.JourneyRecoveryController.onPageLoad().url
 
   private val unauthorisedUrl =
     controllers.routes.UnauthorisedController.onPageLoad().url
 
-  private def controllerFor(
-    isAgent: Boolean,
-    answers: Option[UserAnswers],
-    sessionService: SessionManagementService = mock[SessionManagementService]
-  ) = {
+  private class Fixture {
 
-    when(sessionService.get(any[String]()))
-      .thenReturn(Future.successful(answers))
+    val sessionService         = mock[SessionManagementService]
+    val allClientsService      = mock[AllClientsService]
+    val clientsByNameService   = mock[ClientsByNameService]
+    val clientsByCrnService    = mock[ClientsByCrnService]
+    val clientsByUtrService    = mock[ClientsByUtrService]
+    val clientsByOwnRefService = mock[ClientsByAgentOwnRefService]
+    val appConfig              = mock[FrontendAppConfig]
 
-    val ctActions = new CTActions(
-      new StubIdentifierAction(
-        irAgentReference = if (isAgent) Some("ABC123") else None
-      ),
-      new DataRetrievalActionImpl(sessionService),
-      new DataRequiredActionImpl(),
-      new AgentClientOrgAuthorisationGuard(mock[HasClientService])
-    )
+    when(appConfig.paginationPageSize).thenReturn(10)
 
-    new AllClientsController(cc, ctActions, view, sessionService)
+    val paginationHelper = new PaginationHelper(appConfig)
+
+    def controller(
+      isAgent: Boolean = true,
+      answers: Option[UserAnswers] = Some(withClients)
+    ): ClientListController = {
+
+      when(sessionService.get(any[String]()))
+        .thenReturn(Future.successful(answers))
+
+      val ctActions = new CTActions(
+        new StubIdentifierAction(
+          irAgentReference = if (isAgent) Some("ABC123") else None
+        ),
+        new DataRetrievalActionImpl(sessionService),
+        new DataRequiredActionImpl(),
+        new AgentClientOrgAuthorisationGuard(mock[HasClientService])
+      )
+
+      new ClientListController(
+        cc,
+        ctActions,
+        formProvider,
+        filterByFormProvider,
+        allClientsService,
+        clientsByNameService,
+        clientsByCrnService,
+        clientsByUtrService,
+        clientsByOwnRefService,
+        view,
+        sessionService,
+        paginationHelper
+      )
+    }
   }
 
   private def get(url: String) = FakeRequest(GET, url)
 
-  "AllClientsController" - {
+  private def post(value: String, filter: String) =
+    FakeRequest(POST, "/view-clients")
+      .withFormUrlEncodedBody(
+        "value"  -> value,
+        "filter" -> filter
+      )
+
+  "ClientListController" - {
 
     "onPageLoad" - {
 
-      "must list the clients stored in the session for an agent" in {
-        val result = controllerFor(isAgent = true, Some(withClients))
-          .onPageLoad(None)(get("/view-clients"))
-
-        status(result) mustEqual OK
-        contentAsString(result) must include("Acme Ltd")
-        contentAsString(result) must include("1234567890")
-      }
-
-      "must show an empty list when the session has no clients" in {
-        val result = controllerFor(isAgent = true, Some(noClients))
-          .onPageLoad(None)(get("/view-clients"))
-
-        status(result) mustEqual OK
-      }
-
       "must redirect to journey recovery when there is no session" in {
-        val result = controllerFor(isAgent = true, None)
-          .onPageLoad(None)(get("/view-clients"))
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller(answers = None)
+          .onPageLoad(None, None, None, None)(get("/view-clients"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual recoveryUrl
+
+        verifyNoInteractions(fixture.allClientsService)
+      }
+
+      "must redirect an organisation to unauthorised" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller(isAgent = false)
+          .onPageLoad(None, None, None, None)(get("/view-clients"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual unauthorisedUrl
+
+        verifyNoInteractions(fixture.allClientsService)
+      }
+
+      "must redirect to journey recovery when retrieving all clients fails" in {
+        val fixture = new Fixture
+
+        when(fixture.allClientsService.getAllClients(any[Int]())(any[HeaderCarrier]()))
+          .thenReturn(Future.failed(new RuntimeException("Backend failure")))
+
+        val result = fixture
+          .controller()
+          .onPageLoad(None, None, None, None)(get("/view-clients"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
       }
 
+      "must redirect to journey recovery when searching by name fails" in {
+        val fixture = new Fixture
+
+        when(
+          fixture.clientsByNameService.getClientsByName(
+            any[String](),
+            any[Int]()
+          )(any[HeaderCarrier]())
+        )
+          .thenReturn(Future.failed(new RuntimeException("Backend failure")))
+
+        val result = fixture
+          .controller()
+          .onPageLoad(None, None, Some("Acme"), Some("clientName"))(
+            get("/view-clients")
+          )
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual recoveryUrl
+
+        verifyNoInteractions(fixture.allClientsService)
+      }
+    }
+
+    "onSubmit" - {
+
+      "must redirect to the first page when searching by client name" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller()
+          .onSubmit(Some(3), Some(journeyId))(
+            post("Acme", "clientName")
+          )
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual
+          routes.ClientListController
+            .onPageLoad(
+              Some(1),
+              Some(journeyId),
+              Some("Acme"),
+              Some("clientName")
+            )
+            .url
+
+        verifyNoInteractions(fixture.allClientsService)
+        verifyNoInteractions(fixture.clientsByNameService)
+      }
+
+      "must redirect to the first page when searching by UTR" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller()
+          .onSubmit(None, Some(journeyId))(
+            post(client.utr, "utr")
+          )
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual
+          routes.ClientListController
+            .onPageLoad(
+              Some(1),
+              Some(journeyId),
+              Some(client.utr),
+              Some("utr")
+            )
+            .url
+      }
+
+      "must redirect to the first page when searching by CRN" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller()
+          .onSubmit(None, Some(journeyId))(
+            post("12345678", "companyRegNo")
+          )
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual
+          routes.ClientListController
+            .onPageLoad(
+              Some(1),
+              Some(journeyId),
+              Some("12345678"),
+              Some("companyRegNo")
+            )
+            .url
+      }
+
+      "must redirect to the first page when searching by client reference" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller()
+          .onSubmit(None, Some(journeyId))(
+            post("REF-1", "clientReference")
+          )
+
+        status(result) mustEqual SEE_OTHER
+
+        redirectLocation(result).value mustEqual
+          routes.ClientListController
+            .onPageLoad(
+              Some(1),
+              Some(journeyId),
+              Some("REF-1"),
+              Some("clientReference")
+            )
+            .url
+      }
+
+      "must redirect to journey recovery when there is no session" in {
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller(answers = None)
+          .onSubmit(None, None)(post("Acme", "clientName"))
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual recoveryUrl
+
+        verifyNoInteractions(fixture.allClientsService)
+        verifyNoInteractions(fixture.clientsByNameService)
+      }
+
       "must redirect an organisation to unauthorised" in {
-        val result = controllerFor(isAgent = false, Some(withClients))
-          .onPageLoad(None)(get("/view-clients"))
+        val fixture = new Fixture
+
+        val result = fixture
+          .controller(isAgent = false)
+          .onSubmit(None, None)(post("Acme", "clientName"))
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
+
+        verifyNoInteractions(fixture.allClientsService)
+        verifyNoInteractions(fixture.clientsByNameService)
       }
     }
 
     "selectClient" - {
 
       "must create a journey with the selected client" in {
-        val sessionService = mock[SessionManagementService]
+        val fixture = new Fixture
 
         val answers =
           Json.obj("AgentSelectedClient" -> Json.toJson(client))
 
-        when(sessionService.addJourney(userId, answers))
-          .thenReturn(Future.successful(Some("tab-1")))
+        when(fixture.sessionService.addJourney(userId, answers))
+          .thenReturn(Future.successful(Some(journeyId)))
 
-        val result = controllerFor(
-          true,
-          Some(withClients),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-1"))
-            .url
-
-        verify(sessionService).addJourney(userId, answers)
-      }
-      "must create a journey and Redirect to DeleteClientController with the selected client when isDelete flag is true" in {
-        val sessionService = mock[SessionManagementService]
-
-        val answers =
-          Json.obj("AgentSelectedClient" -> Json.toJson(client))
-
-        when(sessionService.addJourney(userId, answers))
-          .thenReturn(Future.successful(Some("tab-1")))
-
-        val result = controllerFor(
-          true,
-          Some(withClients),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(true))(get("/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.DeleteClientController
-            .onPageLoad(Some("tab-1"))
-            .url
-
-        verify(sessionService).addJourney(userId, answers)
-      }
-
-      "must reuse the supplied journey when it belongs to the selected client" in {
-        val sessionService = mock[SessionManagementService]
-
-        val result = controllerFor(
-          true,
-          Some(withExistingJourney),
-          sessionService
-        ).selectClient(Some("tab-1"), client.utr, isDelete = Some(false))(
-          get("/view-client?journeyId=tab-1")
-        )
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-1"))
-            .url
-
-        verify(sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
-      }
-
-      "must reuse an existing client journey when no journey ID is supplied" in {
-        val sessionService = mock[SessionManagementService]
-
-        val result = controllerFor(
-          true,
-          Some(withExistingJourney),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-1"))
-            .url
-
-        verify(sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
-      }
-
-      "must reuse the matching client journey when the supplied journey belongs to another client" in {
-        val sessionService = mock[SessionManagementService]
-
-        val anotherJourney = JourneyAnswers(
-          Json.obj("AgentSelectedClient" -> Json.toJson(anotherClient)),
-          Instant.now
-        )
-
-        val answers = withMultipleClients.copy(
-          journeys = Map(
-            "tab-1" -> journeyAnswers,
-            "tab-2" -> anotherJourney
+        val result = fixture
+          .controller()
+          .selectClient(None, client.utr)(
+            get(s"/view-clients/selected/${client.utr}")
           )
-        )
-
-        val result = controllerFor(
-          true,
-          Some(answers),
-          sessionService
-        ).selectClient(Some("tab-2"), client.utr, isDelete = Some(false))(
-          get("/view-client?journeyId=tab-2")
-        )
 
         status(result) mustEqual SEE_OTHER
 
         redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-1"))
-            .url
+          routes.ViewClientController.onPageLoad(Some(journeyId)).url
 
-        verify(sessionService, never())
-          .addJourney(any[String](), any[JsObject]())
-      }
-
-      "must create a new journey when selecting a different client without an existing journey" in {
-        val sessionService = mock[SessionManagementService]
-
-        val answers =
-          Json.obj("AgentSelectedClient" -> Json.toJson(anotherClient))
-
-        when(sessionService.addJourney(userId, answers))
-          .thenReturn(Future.successful(Some("tab-2")))
-
-        val result = controllerFor(
-          true,
-          Some(withMultipleClients),
-          sessionService
-        ).selectClient(Some("tab-1"), anotherClient.utr, isDelete = Some(false))(
-          get("/view-client?journeyId=tab-1")
-        )
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-2"))
-            .url
-
-        verify(sessionService).addJourney(userId, answers)
-      }
-
-      "must create a new journey when the supplied journey does not exist" in {
-        val sessionService = mock[SessionManagementService]
-
-        val answers =
-          Json.obj("AgentSelectedClient" -> Json.toJson(client))
-
-        when(sessionService.addJourney(userId, answers))
-          .thenReturn(Future.successful(Some("tab-1")))
-
-        val result = controllerFor(
-          true,
-          Some(withClients),
-          sessionService
-        ).selectClient(Some("missing"), client.utr, isDelete = Some(false))(
-          get("/view-client?journeyId=missing")
-        )
-
-        status(result) mustEqual SEE_OTHER
-
-        redirectLocation(result).value mustEqual
-          controllers.manageClient.routes.ViewClientController
-            .onPageLoad(Some("tab-1"))
-            .url
-
-        verify(sessionService).addJourney(userId, answers)
+        verify(fixture.sessionService).addJourney(userId, answers)
       }
 
       "must recover when journey creation returns None" in {
-        val sessionService = mock[SessionManagementService]
+        val fixture = new Fixture
 
         when(
-          sessionService.addJourney(
+          fixture.sessionService.addJourney(
             userId,
             Json.obj("AgentSelectedClient" -> Json.toJson(client))
           )
         ).thenReturn(Future.successful(None))
 
-        val result = controllerFor(
-          true,
-          Some(withClients),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(get("/view-client"))
+        val result = fixture
+          .controller()
+          .selectClient(None, client.utr)(
+            get(s"/view-clients/selected/${client.utr}")
+          )
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
       }
 
-      "must redirect to unauthorised and not save when the UTR is not in the client list" in {
-        val sessionService = mock[SessionManagementService]
+      "must redirect to unauthorised when the UTR is not in the client list" in {
+        val fixture = new Fixture
 
-        val result = controllerFor(
-          isAgent = true,
-          Some(withClients),
-          sessionService
-        ).selectClient(None, "0000000000", isDelete = Some(false))(
-          get("/view-clients/0000000000")
-        )
+        val result = fixture
+          .controller()
+          .selectClient(None, "0000000000")(
+            get("/view-clients/selected/0000000000")
+          )
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
 
-        verify(sessionService, never())
+        verify(fixture.sessionService, never())
           .addJourney(any[String](), any[JsObject]())
       }
 
-      "must redirect an organisation to unauthorised and not save" in {
-        val sessionService = mock[SessionManagementService]
+      "must redirect to unauthorised when the session has no clients" in {
+        val fixture = new Fixture
 
-        val result = controllerFor(
-          isAgent = false,
-          Some(withClients),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(
-          get("/view-clients/1234567890")
-        )
+        val result = fixture
+          .controller(answers = Some(noClients))
+          .selectClient(None, client.utr)(
+            get(s"/view-clients/selected/${client.utr}")
+          )
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
 
-        verify(sessionService, never())
+        verify(fixture.sessionService, never())
           .addJourney(any[String](), any[JsObject]())
       }
 
-      "must redirect to unauthorised and not save when the session has no client list" in {
-        val sessionService = mock[SessionManagementService]
+      "must redirect an organisation to unauthorised" in {
+        val fixture = new Fixture
 
-        val result = controllerFor(
-          isAgent = true,
-          Some(noClients),
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(
-          get("/view-clients/1234567890")
-        )
+        val result = fixture
+          .controller(isAgent = false)
+          .selectClient(None, client.utr)(
+            get(s"/view-clients/selected/${client.utr}")
+          )
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual unauthorisedUrl
 
-        verify(sessionService, never())
+        verify(fixture.sessionService, never())
           .addJourney(any[String](), any[JsObject]())
       }
 
-      "must redirect to journey recovery and not save when there is no session" in {
-        val sessionService = mock[SessionManagementService]
+      "must redirect to journey recovery when there is no session" in {
+        val fixture = new Fixture
 
-        val result = controllerFor(
-          isAgent = true,
-          None,
-          sessionService
-        ).selectClient(None, client.utr, isDelete = Some(false))(
-          get("/view-clients/1234567890")
-        )
+        val result = fixture
+          .controller(answers = None)
+          .selectClient(None, client.utr)(
+            get(s"/view-clients/selected/${client.utr}")
+          )
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual recoveryUrl
 
-        verify(sessionService, never())
+        verify(fixture.sessionService, never())
           .addJourney(any[String](), any[JsObject]())
       }
     }

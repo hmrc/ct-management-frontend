@@ -25,7 +25,7 @@ GET         /unauthorised                                controllers.Unauthorise
 POST        /home/start-journey controllers.IndexController.startOrganisationJourney()
 
 # Manage agent clientLists
-GET         /view-clients                                controllers.manageClient.ClientListController.onPageLoad(page: Option[Int], journeyId : Option[String] ?= None)
+GET         /view-clients                controllers.manageClient.ClientListController.onPageLoad(page: Option[Int], journeyId : Option[String] ?= None, search: Option[String] ?= None, filter: Option[String] ?= None)
 POST        /view-clients                                controllers.manageClient.ClientListController.onSubmit(page: Option[Int], journeyId : Option[String] ?= None)
 GET         /view-clients/selected/:utr                                controllers.manageClient.ClientListController.selectClient(journeyId : Option[String] ?= None, utr: String)
 GET         /view-clientList                                controllers.manageClient.ViewClientController.onPageLoad(journeyId : Option[String] ?= None)

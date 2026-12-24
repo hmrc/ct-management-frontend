@@ -19,7 +19,19 @@ package utils
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.Aliases.{Pagination, PaginationItem, PaginationLink}
 import viewmodels.Paginated
+import config.FrontendAppConfig
+import javax.inject.{Inject, Singleton}
 
+@Singleton
+class PaginationHelper @Inject() (
+  appConfig: FrontendAppConfig
+) {
+
+  def pageSize: Int = appConfig.paginationPageSize
+
+  def startIndexCountHelper(pageNumber: Option[Int]): Int =
+    PaginationHelper.startIndexCountHelper(pageNumber, pageSize)
+}
 object PaginationHelper {
 
   def startIndexCountHelper(pageNumber: Option[Int], count: Int): Int =

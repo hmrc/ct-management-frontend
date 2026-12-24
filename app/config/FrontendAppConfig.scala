@@ -71,4 +71,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
 
     s"$url${separator}journeyId=$encodedId"
   }
+
+  val paginationPageSize: Int =
+    configuration.get[Int]("pagination.page-size")
 }

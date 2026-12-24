@@ -36,8 +36,8 @@ object PageBreadcrumbs {
         BreadcrumbsItem(
           content = Text(messages("breadcrumbs.ViewClients")),
           href = Some(
-            controllers.manageClient.routes.AllClientsController
-              .onPageLoad(Some(journeyId))
+            controllers.manageClient.routes.ClientListController
+              .onPageLoad(Some(1), Some(journeyId))
               .url
           )
         )
@@ -56,8 +56,8 @@ object PageBreadcrumbs {
         BreadcrumbsItem(
           content = Text(messages("breadcrumbs.ViewClients")),
           href = Some(
-            controllers.manageClient.routes.AllClientsController
-              .onPageLoad(Some(journeyId))
+            controllers.manageClient.routes.ClientListController
+              .onPageLoad(Some(1), Some(journeyId))
               .url
           )
         ),
@@ -92,8 +92,8 @@ object PageBreadcrumbs {
         BreadcrumbsItem(
           content = Text(messages("breadcrumbs.ViewClients")),
           href = Some(
-            controllers.manageClient.routes.AllClientsController
-              .onPageLoad(journeyId)
+            controllers.manageClient.routes.ClientListController
+              .onPageLoad(Some(1), journeyId)
               .url
           )
         ),
@@ -193,8 +193,8 @@ object PageBreadcrumbs {
         BreadcrumbsItem(
           content = Text(messages("breadcrumbs.ViewClients")),
           href = Some(
-            controllers.manageClient.routes.AllClientsController
-              .onPageLoad(Some(journeyId))
+            controllers.manageClient.routes.ClientListController
+              .onPageLoad(Some(1), Some(journeyId))
               .url
           )
         )

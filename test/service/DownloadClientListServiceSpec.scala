@@ -99,14 +99,14 @@ class DownloadClientListServiceSpec extends AnyWordSpec with Matchers with Scala
           )
         )
       )
-      when(mockConnector.getAllClients(any(), any(), any(), any())(any[HeaderCarrier]))
+      when(mockConnector.getAllClients(any[Int]())(any[HeaderCarrier]))
         .thenReturn(Future.successful(multipleClientsResponse))
 
       val result = service.getExportClientList(start, count, sort, order).futureValue
 
       result shouldBe equivalentClientListExportList
 
-      verify(mockConnector).getAllClients(any(), any(), any(), any())(any[HeaderCarrier])
+      verify(mockConnector).getAllClients(any[Int]())(any[HeaderCarrier])
     }
     "delegate to connector and successfully return empty AllClients and transform into empty ClientListExport " in new Setup {
       val emptyClientListResponse: AllClients = AllClients(
@@ -119,14 +119,14 @@ class DownloadClientListServiceSpec extends AnyWordSpec with Matchers with Scala
         clientList = List.empty
       )
 
-      when(mockConnector.getAllClients(any(), any(), any(), any())(any[HeaderCarrier]))
+      when(mockConnector.getAllClients(any[Int]())(any[HeaderCarrier]))
         .thenReturn(Future.successful(emptyClientListResponse))
 
       val result: ClientListExport = service.getExportClientList(start, count, sort, order).futureValue
 
       result shouldBe equivalentClientListExportList
 
-      verify(mockConnector).getAllClients(any(), any(), any(), any())(any[HeaderCarrier])
+      verify(mockConnector).getAllClients(any[Int]())(any[HeaderCarrier])
     }
     "delegate to connector and convert null fields into emptyString" in new Setup {
       val multipleClientsResponse: AllClients = AllClients(
@@ -176,17 +176,17 @@ class DownloadClientListServiceSpec extends AnyWordSpec with Matchers with Scala
           )
         )
       )
-      when(mockConnector.getAllClients(any(), any(), any(), any())(any[HeaderCarrier]))
+      when(mockConnector.getAllClients(any[Int]())(any[HeaderCarrier]))
         .thenReturn(Future.successful(multipleClientsResponse))
 
       val result = service.getExportClientList(start, count, sort, order).futureValue
 
       result shouldBe equivalentClientListExportList
 
-      verify(mockConnector).getAllClients(any(), any(), any(), any())(any[HeaderCarrier])
+      verify(mockConnector).getAllClients(any[Int]())(any[HeaderCarrier])
     }
     "propagate any errors or exceptions from connector" in new Setup {
-      when(mockConnector.getAllClients(any(), any(), any(), any())(any[HeaderCarrier]))
+      when(mockConnector.getAllClients(any[Int]())(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("error")))
 
       val ex: RuntimeException = intercept[RuntimeException] {
@@ -195,7 +195,7 @@ class DownloadClientListServiceSpec extends AnyWordSpec with Matchers with Scala
 
       ex.getMessage must include("error")
 
-      verify(mockConnector).getAllClients(any(), any(), any(), any())(any[HeaderCarrier])
+      verify(mockConnector).getAllClients(any[Int]())(any[HeaderCarrier])
     }
   }
 

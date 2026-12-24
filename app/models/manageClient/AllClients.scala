@@ -41,12 +41,12 @@ object ClientList {
 }
 
 object ClientListFormDetails extends Enumeration {
-  
+
   type ClientListFormDetails = Value
 
-  val clientName = Value("clientName")
-  val utr = Value("utr")
-  val companyRegNo = Value("companyRegNo")
+  val clientName      = Value("clientName")
+  val utr             = Value("utr")
+  val companyRegNo    = Value("companyRegNo")
   val clientReference = Value("clientReference")
 
   implicit val format: Format[ClientListFormDetails] =

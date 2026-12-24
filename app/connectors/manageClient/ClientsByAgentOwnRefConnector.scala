@@ -23,21 +23,27 @@ import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 import uk.gov.hmrc.{http as StringContextOps, *}
+import utils.PaginationHelper
 
 import java.net.URL
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-class ClientsByAgentOwnRefConnector @Inject()(http: HttpClientV2, config: ServicesConfig)(implicit
-                                                                                          ec: ExecutionContext
+class ClientsByAgentOwnRefConnector @Inject() (
+  http: HttpClientV2,
+  config: ServicesConfig,
+  paginationHelper: PaginationHelper
+)(implicit
+  ec: ExecutionContext
 ) extends Logging {
 
-  def getClientsByAgentOwnRef(clientId: String)(implicit
+  def getClientsByAgentOwnRef(clientId: String, start: Int)(implicit
     hc: HeaderCarrier
   ): Future[AllClients] = {
     val baseUrl  = config.baseUrl("corporation-tax")
+    val count    = paginationHelper.pageSize
     val url: URL =
-      url"$baseUrl/corporation-tax/clients-by-agent-own-ref/$clientId"
+      url"$baseUrl/corporation-tax/clients-by-agent-own-ref/$clientId?start=$start&count=$count"
 
     http
       .get(url)

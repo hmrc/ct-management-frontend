@@ -97,7 +97,9 @@ class DeleteClientController @Inject() (
                     logger.info("User selected No")
                     for {
                       _ <- sessionRepository.setJourneyAnswer(request.userId, journeyId, DeleteClientPage, false)
-                    } yield Redirect(controllers.manageClient.routes.AllClientsController.onPageLoad(Some(journeyId)))
+                    } yield Redirect(
+                      controllers.manageClient.routes.ClientListController.onPageLoad(Some(1), Some(journeyId))
+                    )
                 }
               )
 

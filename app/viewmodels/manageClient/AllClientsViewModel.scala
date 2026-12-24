@@ -51,7 +51,7 @@ object AllClientsViewModel {
     requestedPage: Option[Int],
     journeyId: Option[String]
   )(implicit messages: Messages): AllClientsViewModel = {
-    
+
     val allClientRows = allClients.clientList.map { clientList =>
       AllClientsViewModelRow(
         clientName = clientList.companyName,
@@ -60,13 +60,16 @@ object AllClientsViewModel {
         clientReference = clientList.agentOwnRef.getOrElse(emptyString),
         action = messages("clientList.action.delete"),
         isLink = true,
-        hrefClientName = Some(controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr)),
-        hrefDelete = Some(controllers.manageClient.routes.ClientListController.onPageLoad(None)) //TODO Change href when Delete Client screen is implemented
+        hrefClientName =
+          Some(controllers.manageClient.routes.ClientListController.selectClient(journeyId, clientList.utr)),
+        hrefDelete = Some(
+          controllers.manageClient.routes.ClientListController.onPageLoad(None)
+        ) // TODO Change href when Delete Client screen is implemented
       )
     }
 
     val page = Paginated.paginate(allClientRows, requestedPage)
-    
+
     AllClientsViewModel(
       rows = page.items,
       page = page,

@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-// TODO: Temporary impl to test if the client list can be loaded
 package controllers.manageClient
 
 import controllers.Execution.trampoline
@@ -26,18 +25,19 @@ import play.api.data.Form
 import play.api.i18n.I18nSupport
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import services.manageClient.{AllClientsService, ClientsByAgentOwnRefService, ClientsByCrnService, ClientsByNameService, ClientsByUtrService}
-import uk.gov.hmrc.http.BadRequestException
+import services.manageClient.{
+  AllClientsService, ClientsByAgentOwnRefService, ClientsByCrnService, ClientsByNameService, ClientsByUtrService
+}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.manageClient.AllClientsViewModel
 import views.html.manageClient.ClientListView
 import services.session.SessionManagementService
 import utils.PaginationHelper
-
+import play.api.Logging
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class ClientListController @Inject()(
+class ClientListController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   ctActions: CTActions,
   formProvider: ClientListFormProvider,
@@ -48,35 +48,68 @@ class ClientListController @Inject()(
   clientsByUtrService: ClientsByUtrService,
   clientsByAgentOwnRefService: ClientsByAgentOwnRefService,
   view: ClientListView,
-  sessionManagementService: SessionManagementService
+  sessionManagementService: SessionManagementService,
+  paginationHelper: PaginationHelper
 ) extends FrontendBaseController
-    with I18nSupport {
+    with I18nSupport
+    with Logging {
 
-  lazy val form: Form[String] = formProvider()
+  lazy val form: Form[String]                              = formProvider()
   lazy val filterByForm: Form[ClientListFormDetails.Value] = filterByFormProvider()
 
-  def onPageLoad(page: Option[Int], journeyId: Option[String]): Action[AnyContent] = ctActions.agentSession.async { implicit request =>
+  def onPageLoad(
+    page: Option[Int],
+    journeyId: Option[String],
+    search: Option[String],
+    filter: Option[String]
+  ): Action[AnyContent] = ctActions.agentSession.async { implicit request =>
     (request.irAgentReference, request.credentialId) match {
       case (Some(agentId), credId) =>
-        val start: Int = PaginationHelper.startIndexCountHelper(page, 10)
-        println("TEST: " + start)
-        allClientsService.getAllClients(start)
+        val currentPage    = Some(page.getOrElse(1).max(1))
+        val start: Int     = paginationHelper.startIndexCountHelper(currentPage)
+        val searchValue    = search.map(_.trim).filter(_.nonEmpty)
+        val selectedFilter = filter.flatMap(value => ClientListFormDetails.values.find(_.toString == value))
+
+        val clients = (searchValue, selectedFilter) match {
+          case (Some(value), Some(ClientListFormDetails.clientName))      =>
+            clientsByNameService.getClientsByName(value, start)
+          case (Some(value), Some(ClientListFormDetails.utr))             =>
+            clientsByUtrService.getClientByUtr(value)
+          case (Some(value), Some(ClientListFormDetails.companyRegNo))    =>
+            clientsByCrnService.getClientByCrn(value)
+          case (Some(value), Some(ClientListFormDetails.clientReference)) =>
+            clientsByAgentOwnRefService.getClientsByAgentOwnRef(value, start)
+          case _                                                          =>
+            allClientsService.getAllClients(start)
+        }
+
+        clients
           .map { allClients =>
-            println("TEST1: " + page)
             val vm = AllClientsViewModel.convertToViewModel(
               allClients,
-              pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-              page,
+              pageUrl = pageNumber =>
+                routes.ClientListController
+                  .onPageLoad(
+                    Some(pageNumber),
+                    journeyId,
+                    searchValue,
+                    selectedFilter.map(_.toString)
+                  )
+                  .url,
+              currentPage,
               journeyId
             )
-            println("TEST2: " + vm.pagination)
-            println("TEST3: " + vm.page.page)
-            Ok(view(vm, form, filterByForm, journeyId))
+
+            val preparedForm         = searchValue.fold(form)(form.fill)
+            val preparedFilterByForm = selectedFilter.fold(filterByForm)(filterByForm.fill)
+
+            Ok(view(vm, preparedForm, preparedFilterByForm, journeyId))
           }
           .recover { case ex =>
+            logger.error("Failed to retrieve client list", ex)
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           }
-      case _ =>
+      case _                       =>
         Future.successful(BadRequest)
     }
   }
@@ -86,108 +119,88 @@ class ClientListController @Inject()(
     utr: String
   ): Action[AnyContent] =
     ctActions.agentSession.async { implicit request =>
-      request.userAnswers.clientLists.find(_.utr == utr) match {
-        case Some(client) =>
-          val journey = journeyId match {
+      clientsByUtrService
+        .getClientByUtr(utr)
+        .flatMap { allClients =>
+          allClients.clientList.find(_.utr == utr) match {
+            case Some(client) =>
+              val journey = journeyId match {
+                case None =>
+                  sessionManagementService.addJourney(
+                    request.userAnswers.id,
+                    Json.obj("AgentSelectedClient" -> Json.toJson(client))
+                  )
+
+                case Some(id) =>
+                  sessionManagementService
+                    .setJourneyAnswer(
+                      request.userAnswers.id,
+                      id,
+                      AgentSelectedClientPage,
+                      client
+                    )
+                    .map(_.map(_ => id))
+              }
+
+              journey.map {
+                case Some(id) =>
+                  Redirect(routes.ViewClientController.onPageLoad(Some(id)))
+
+                case None =>
+                  Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+              }
+
             case None =>
-              sessionManagementService.addJourney(
-                request.userAnswers.id,
-                Json.obj("AgentSelectedClient" -> Json.toJson(client))
+              Future.successful(
+                Redirect(controllers.routes.UnauthorisedController.onPageLoad())
               )
-
-            case Some(id) =>
-              sessionManagementService
-                .setJourneyAnswer(
-                  request.userAnswers.id,
-                  id,
-                  AgentSelectedClientPage,
-                  client
-                )
-                .map(_.map(_ => id))
-          }
-
-          journey.map {
-            case Some(id) =>
-              Redirect(routes.ViewClientController.onPageLoad(Some(id)))
-
-            case None =>
-              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-          }
-
-        case None =>
-          Future.successful(
-            Redirect(controllers.routes.UnauthorisedController.onPageLoad())
-          )
-      }
-    }
-
-
-  def onSubmit(page: Option[Int], journeyId: Option[String]): Action[AnyContent] = ctActions.agentSession.async { implicit request =>
-    val start: Int = PaginationHelper.startIndexCountHelper(page, 10)
-    allClientsService.getAllClients(start)
-      .flatMap { allClients =>
-        val vm = AllClientsViewModel.convertToViewModel(
-          allClients,
-          pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-          page,
-          journeyId
-        )
-
-        val boundForm = form.bindFromRequest()
-        val boundFilterByForm = filterByForm.bindFromRequest()
-
-
-        if (boundForm.hasErrors || boundFilterByForm.hasErrors) {
-          Future.successful(BadRequest(view(vm, boundForm, boundFilterByForm, journeyId)))
-        } else {
-          boundFilterByForm.value match {
-            case Some(ClientListFormDetails.clientName) =>
-              clientsByNameService.getClientsByName(boundForm.value.getOrElse(throw BadRequestException("Client name was not provided"))).map {
-                clientByName =>
-                  val vm = AllClientsViewModel.convertToViewModel(
-                    clientByName,
-                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-                    page,
-                    journeyId
-                  )
-                  Ok(view(vm, boundForm.fill(boundForm.value.getOrElse("")), boundFilterByForm, journeyId))
-              }
-            case Some(ClientListFormDetails.utr) =>
-              clientsByUtrService.getClientByUtr(boundForm.value.getOrElse(throw BadRequestException("Utr was not provided"))).map {
-                clientByUtr =>
-                  val vm = AllClientsViewModel.convertToViewModel(
-                    clientByUtr,
-                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-                    page,
-                    journeyId
-                  )
-                  Ok(view(vm, boundForm.fill(boundForm.value.getOrElse("")), boundFilterByForm, journeyId))
-              }
-            case Some(ClientListFormDetails.companyRegNo) =>
-              clientsByCrnService.getClientByCrn(boundForm.value.getOrElse(throw BadRequestException("Crn was not provided"))).map {
-                clientByCrn =>
-                  val vm = AllClientsViewModel.convertToViewModel(
-                    clientByCrn,
-                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-                    page,
-                    journeyId
-                  )
-                  Ok(view(vm, boundForm.fill(boundForm.value.getOrElse("")), boundFilterByForm, journeyId))
-              }
-            case Some(ClientListFormDetails.clientReference) =>
-              clientsByAgentOwnRefService.getClientsByAgentOwnRef(boundForm.value.getOrElse(throw BadRequestException("Client reference was not provided"))).map {
-                clientsByAgentOwnRef =>
-                  val vm = AllClientsViewModel.convertToViewModel(
-                    clientsByAgentOwnRef,
-                    pageUrl = pageNumber => routes.ClientListController.onPageLoad(page).url,
-                    page,
-                    journeyId
-                  )
-                  Ok(view(vm, boundForm.fill(boundForm.value.getOrElse("")), boundFilterByForm, journeyId))
-              }
-            case _ => Future.successful(BadRequest)
           }
         }
+        .recover { case ex =>
+          logger.error("Failed to retrieve selected client", ex)
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
     }
+
+  def onSubmit(page: Option[Int], journeyId: Option[String]): Action[AnyContent] = ctActions.agentSession.async {
+    implicit request =>
+      val boundForm         = form.bindFromRequest()
+      val boundFilterByForm = filterByForm.bindFromRequest()
+
+      (boundForm.value, boundFilterByForm.value) match {
+        case (Some(searchValue), Some(selectedFilter)) if !boundForm.hasErrors && !boundFilterByForm.hasErrors =>
+          Future.successful(
+            Redirect(
+              routes.ClientListController.onPageLoad(
+                Some(1),
+                journeyId,
+                Some(searchValue.trim),
+                Some(selectedFilter.toString)
+              )
+            )
+          )
+
+        case _ =>
+          val currentPage = Some(page.getOrElse(1).max(1))
+          val start: Int  = paginationHelper.startIndexCountHelper(currentPage)
+
+          allClientsService
+            .getAllClients(start)
+            .map { allClients =>
+              val vm = AllClientsViewModel.convertToViewModel(
+                allClients,
+                pageUrl =
+                  pageNumber => routes.ClientListController.onPageLoad(Some(pageNumber), journeyId, None, None).url,
+                currentPage,
+                journeyId
+              )
+
+              BadRequest(view(vm, boundForm, boundFilterByForm, journeyId))
+            }
+            .recover { case ex =>
+              logger.error("Failed to retrieve client list", ex)
+              Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+            }
+      }
   }
 }

@@ -24,7 +24,7 @@ import play.api.data.Form
 import javax.inject.Inject
 
 class ClientListFilterFormProvider @Inject() extends Mappings {
-  
+
   def apply(): Form[ClientListFormDetails] =
     Form(
       "filter" -> enumerable[ClientListFormDetails.Value]("clientList.searchFilter.error")
