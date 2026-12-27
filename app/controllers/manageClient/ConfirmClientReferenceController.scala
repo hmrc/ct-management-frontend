@@ -43,11 +43,11 @@ class ConfirmClientReferenceController @Inject() (
     agentOwnRef = Some("agent own ref for client")
   )
 
-  def onPageLoad(updatedRef: String): Action[AnyContent] = ctActions.authorised { implicit request =>
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.authorised { implicit request =>
 
     // TODO update row value to come from session repository once implemented instead of path params
     val list = SummaryListViewModel(
-      rows = Seq(AddOrChangeClientReferenceSummary.row(updatedRef))
+      rows = Seq(AddOrChangeClientReferenceSummary.row("updatedRef"))
     )
 
     Ok(view(list))

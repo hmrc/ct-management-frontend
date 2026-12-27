@@ -18,60 +18,73 @@ package controllers.manageClient
 
 import controllers.actions.*
 import forms.AddOrChangeClientReferenceFormProvider
-import models.manageClient.ClientList
+import pages.AddOrChangeClientReferencePage
 import play.api.data.Form
-import play.api.i18n.{I18nSupport, Messages, MessagesApi}
+import play.api.Logging
+import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import services.session.SessionManagementService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.manageClient.AddOrChangeClientReferenceView
+import utils.JourneyAnswersHelper
+import utils.JourneyAnswersHelper.*
 
 import javax.inject.Inject
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 class AddOrChangeClientReferenceController @Inject() (
-  override val messagesApi: MessagesApi,
   ctActions: CTActions,
   formProvider: AddOrChangeClientReferenceFormProvider,
+  sessionRepository: SessionManagementService,
   val controllerComponents: MessagesControllerComponents,
   view: AddOrChangeClientReferenceView
-) extends FrontendBaseController
-    with I18nSupport {
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
+    with I18nSupport
+    with Logging {
 
-  // TODO pull client from session repo rather than hardcode where needed and delete this val
-  val client: ClientList = ClientList(
-    utr = "1111444444",
-    companyRegNo = Some("reg no"),
-    companyName = "Company Name LTD",
-    agentOwnRef = Some("agent own ref for client")
-  )
-  val form: Form[String] = formProvider(client.utr)
-
-  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.authorised { implicit request =>
-    // TODO use prepared form once session repository is in place to pass to the view
-//      val preparedForm = request.userAnswers.get(AddOrChangeClientReferencePage) match {
-//        case None => form
-//        case Some(value) => form.fill(value)
-//      }
-
-    Ok(view(formProvider.apply(client.utr)))
+  def onPageLoad(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient { implicit request =>
+    getJourneyAnswers(journeyId) match {
+      case Left(error)               =>
+        logger.error(s"Error in JourneyId: ${error.message}")
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      case Right(journeyAnswers, id) =>
+        getSelectedClient(journeyId, request.userAnswers) match {
+          case None             =>
+            logger.error("Cannot retrieve client from session data")
+            Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+          case Some(id, client) =>
+            val form: Form[String] = formProvider(client.utr)
+            val preparedForm       = journeyAnswers.get(AddOrChangeClientReferencePage) match {
+              case None        => form
+              case Some(value) => form.fill(value)
+            }
+            Ok(view(preparedForm, id))
+        }
+    }
   }
 
-  def onSubmit(): Action[AnyContent] = ctActions.authorised.async { implicit request =>
-
-    implicit val messages: Messages = messagesApi.preferred(request)
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
-        value =>
-          // TODO use commented code to update session with value once in place
-//            for {
-//              updatedAnswers <- Future.fromTry(request.userAnswers.set(AddOrChangeClientReferencePage, value))
-//              _ <- sessionRepository.set(updatedAnswers)
-//            } yield Redirect(controllers.clients.routes.ConfirmClientReferenceController.onPageLoad(value))
-          Future.successful(
-            Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(value))
+  def onSubmit(journeyId: Option[String]): Action[AnyContent] = ctActions.agentClient.async { implicit request =>
+    getSelectedClient(journeyId, request.userAnswers) match {
+      case None             =>
+        logger.error("Cannot retrieve client from session data")
+        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      case Some(id, client) =>
+        val form: Form[String] = formProvider(client.utr)
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(formWithErrors, id))),
+            value =>
+              sessionRepository
+                .setJourneyAnswer(request.userAnswers.id, id, AddOrChangeClientReferencePage, value)
+                .map {
+                  case Some(updatedAnswers) =>
+                    Redirect(controllers.manageClient.routes.ConfirmClientReferenceController.onPageLoad(journeyId))
+                  case None                 =>
+                    Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+                }
           )
-      )
+    }
   }
 }

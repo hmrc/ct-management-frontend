@@ -27,11 +27,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_])(implicit request: Request[_], messages: Messages)
+@(form: Form[_], journeyId: String)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = title(form, messages("addOrChangeClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.clientRefUpdated)) {
+@layout(pageTitle = title(form, messages("addOrChangeClientReference.title")), breadcrumbs = Some(PageBreadcrumbs.addOrChangeClientRef(journeyId))) {
 
-    @formHelper(action = controllers.manageClient.routes.AddOrChangeClientReferenceController.onSubmit(), Symbol("autoComplete") -> "off") {
+    @formHelper(action = controllers.manageClient.routes.AddOrChangeClientReferenceController.onSubmit(Some(journeyId)), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))
